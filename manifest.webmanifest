@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Hold the Walls",
+  "short_name": "Hold the Walls",
+  "description": "A medieval castle defence game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#141c12",
+  "theme_color": "#141c12",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
