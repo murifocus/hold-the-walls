@@ -9,12 +9,12 @@ const Castle = (() => {
   const WALL_H = 5.2, HIGH_H = 8.2, KEEP_H = 12.6;
   const START_GOLD = 1000;
   // прочность, доля цены за полный ремонт обломков, награда за победу: пробные числа
-  const HP = { w: 675, g: 540, t: 675, m: 100, i: 30, y: 40, C: 100, L: 100, F: 100, Z: 130, A: 100, N: 180, V: 100, J: 180, O: 100, Ж: 140 }, REPAIR = .5, REWARD = 200;
+  const HP = { w: 675, g: 420, t: 675, m: 100, i: 30, y: 40, C: 100, L: 100, F: 100, Z: 130, A: 100, N: 180, V: 100, J: 180, O: 100, Ж: 140 }, REPAIR = .5, REWARD = 200;
   // у рва прочность наоборот: сколько хвороста и земли надо, чтобы его засыпать; «обломки» рва это насыпь, починка это расчистка
   // у ворот отдельно деревянные створки: LEAF их прочность, LEAF_FIX цена новых. Урон створок лежит в дробной части hurt, тысячными долями
-  const LEAF = 150, LEAF_FIX = 8;
+  const LEAF = 120, LEAF_FIX = 8;
   // навес на стене и решётка в воротах держатся на своей постройке: FIT_HP их прочность, FIT_FIX доля цены за починку сломанного
-  const FIT_HP = { w: 90, g: 130 }, FIT_FIX = .5;
+  const FIT_HP = { w: 90, g: 105 }, FIT_FIX = .5;
   const WHIM = { high: 1, door: 2, talus: 4 }, TOUGH = .7;     // что добавлено к стене или башне, хранится в turns: у них нет поворота. TOUGH: какая доля удара достаётся высокой стене
   const RAZE = .25;                                        // плата за снос того, что пережило бой, доля цены постройки
   const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -33,24 +33,28 @@ const Castle = (() => {
     p: { name: 'Котёл', price: 30, hint: 'Нажмите на стену или ворота. Смолу солдаты рядом выльют сами, когда внизу толпа или таран' },
     b: { name: 'Арбалет', price: 70, hint: 'Нажмите на башню или на стену. Стреляет сам далеко и редко, рядом нужны двое солдат. С башни бьёт дальше' },
     q: { name: 'Требушет', price: 120, hint: 'Нажмите на свободное место 2 на 2 клетки. Бьёт через стены по машинам врага, камнем и огнём, но не ближе 28 метров' },
-    C: { name: 'Каменоломня', price: 60, hint: 'Нажмите на место у скалы, 2 на 2 клетки. После первого отбитого боя всё каменное дешевле на 40%: стены, башни, ворота и починка. Кузнице даёт руду. Пока цела, приносит золото за каждую победу' },
-    L: { name: 'Лесорубка', price: 50, hint: 'Нажмите на место у леса, 2 на 2 клетки. После первого отбитого боя всё деревянное дешевле на 40%, а лес рядом понемногу расчищают сами. Пока цела, приносит золото за каждую победу' },
+    C: { name: 'Каменоломня', price: 60, hint: 'Нажмите на место у скалы, 2 на 2 клетки. После каждой победы даёт 100 камня: он идёт на починку и стройку вместо золота, лишний продаётся. Кузнице даёт руду. Можно ставить несколько' },
+    L: { name: 'Лесорубка', price: 50, hint: 'Нажмите на место у леса, 2 на 2 клетки. После каждой победы даёт 60 дерева: оно идёт на починку и стройку вместо золота, лишнее продаётся. Лес рядом понемногу расчищают сами. Можно ставить несколько' },
     a: { name: 'Вырубка', price: 2, line: true, hint: 'Проведите по лесу. Место сразу свободно, до боя вырубку можно отменить' },
-    F: { name: 'Поле', price: 30, hint: 'Нажмите на ровную землю без камня, 3 на 3 клетки. После первого отбитого боя каждое поле удешевляет войско на 10%, с мельницей на 13%. Помогают три поля. Целое приносит золото за каждую победу' },
-    Z: { name: 'Кузница', price: 150, hint: 'Две клетки. Ещё раз по разметке: повернуть. В бою всё войско бьёт сильнее и живёт дольше на 6%, с целой каменоломней на 12%, ещё и с мельницей на 18%. Сгорела: в следующем бою пользы нет, пока не почините' },
+    F: { name: 'Поле', price: 30, hint: 'Нажмите на ровную землю без камня, 3 на 3 клетки. Кормит 5 отрядов, с мельницей 7. Если еды не хватило, после победы за каждый лишний отряд платят 20 золота. Можно ставить несколько' },
+    Z: { name: 'Кузница', price: 150, hint: 'Две клетки. Ещё раз по разметке: повернуть. В бою всё войско бьёт сильнее и живёт дольше на 6%, с целой каменоломней на 12%, ещё и с мельницей на 18%. После первого отбитого боя пополнять отряды дешевле на 40%. Нужна одна' },
     A: { name: 'Колодец', price: 40, hint: 'Одна клетка. Солдаты рядом сами тушат пожары не дальше 28 метров от колодца. Нужен один' },
     N: { name: 'Часовня', price: 120, hint: 'Часовня с лазаретом, две клетки. Ещё раз по разметке: повернуть. После победы треть павших возвращается в строй бесплатно, если часовня уцелела. Нужна одна' },
-    V: { name: 'Амбар', price: 80, hint: 'Две клетки. Ещё раз по разметке: повернуть. После первого отбитого боя пополнять отряды дешевле на 40%. Нужен один' },
+    V: { name: 'Амбар', price: 80, hint: 'Две клетки. Ещё раз по разметке: повернуть. Запас еды ещё на 6 отрядов. Нужен один' },
     J: { name: 'Казарма', price: 100, hint: 'Две клетки. Ещё раз по разметке: повернуть. Без неё не нанять рыцарей. Новая пехота и стрелки приходят уже бывалыми. Нужна одна' },
     O: { name: 'Конюшня', price: 90, hint: 'Две клетки. Ещё раз по разметке: повернуть. Без неё не нанять конницу. Всадники приходят уже бывалыми, а после первого отбитого боя стоят дешевле. Нужна одна' },
-    Ж: { name: 'Мельница', price: 120, hint: 'Нажмите на берег реки, две клетки. Пока цела, приносит золото за каждую победу. Каждое поле с ней удешевляет войско на 13% вместо 10%, а кузница прибавляет ещё 6%' },
+    Ж: { name: 'Мельница', price: 120, hint: 'Нажмите на берег реки, две клетки. С ней каждое поле кормит 7 отрядов вместо 5, а кузница прибавляет войску ещё 6%' },
     s: { name: 'Лестница', price: 10, hint: 'Нажмите на клетку рядом со стеной' },
     K: { name: 'С флагом', price: 0, hint: 'Башня с флагом. Нажмите на место для неё, она займёт 2 на 2 клетки' }
   });
-  // хозяйство. cut: насколько дешевле, near: не дальше стольких метров от скалы или леса, most: сколько полей помогают, clear: сколько клеток леса рубят за волну, far: как далеко от лесорубки
-  const FARM = { stone: .4, wood: .4, food: .1, milled: .4 / 3, most: 3, near: 12, clear: 6, far: 34, axe: .5 };
-  // постройки двора, каждая одна. LONG: те, что лежат на двух клетках, turns: 0 вдоль x, 1 вдоль y; HUTS: всё, что враг жжёт; GRAIN: насколько амбар удешевляет пополнение
-  const YARD = 'ZANVJOЖ', LONG = 'ZNVJOЖ', HUTS = 'CLF' + YARD, GRAIN = .4;
+  // хозяйство. После победы каждая целая каменоломня даёт stone камня, лесорубка wood дерева: они идут на работы вместо золота, единица за монету. sell: почём за единицу берут излишки,
+  // market: больше этого за бой ни за камень, ни за дерево не выручить. Еда считается в отрядах: store кормит сам замок, ration поле, milled поле с мельницей, barn прибавляет амбар;
+  // meal: сколько золота стоит прокормить лишний отряд, spare: почём уходит лишняя еда, feast: и не больше этого за бой
+  // near: не дальше стольких метров от скалы или леса, clear: сколько клеток леса рубят за волну, far: как далеко от лесорубки
+  const FARM = { stone: 100, wood: 60, sell: .5, market: 60, store: 8, ration: 5, milled: 7, barn: 6, meal: 20, spare: 6, feast: 40, near: 12, clear: 6, far: 34 };
+  let stock = { C: 0, L: 0 };              // камень и дерево, которые дала последняя победа
+  // постройки двора, каждая одна. LONG: те, что лежат на двух клетках, turns: 0 вдоль x, 1 вдоль y; HUTS: всё, что враг жжёт; ARMS: насколько кузница удешевляет пополнение
+  const YARD = 'ZANVJOЖ', LONG = 'ZNVJOЖ', HUTS = 'CLF' + YARD, ARMS = .4;
   const SIZE = { K: 2, C: 2, L: 2, F: 3, A: 1, Z: 1, N: 1, V: 1, J: 1, O: 1, Ж: 1 }, BIG = 'KCLF' + LONG, SMALL = BIG.toLowerCase(), low1 = k => k.toLowerCase();      // большие постройки: угол записан заглавной буквой, остальные клетки строчной
   const at = (i, j) => j * N + i, inside = (i, j) => i >= 0 && j >= 0 && i < N && j < H;
   let cells = Array(ALL).fill('.'), turns = Array(ALL).fill(0), gold = START_GOLD;
@@ -321,20 +325,30 @@ const Castle = (() => {
   const partPrice = v => v === WHIM.high ? price('u') - price('w') : price(v === WHIM.door ? 'd' : 'e'), partsOf = (k, d) => !d || !'wt'.includes(k) ? 0 : [1, 2, 4].reduce((s, v) => s + (d & v ? partPrice(v) : 0), 0);
   const fallen = c => !!HP[fixed.cells[c]] && fixed.hurt[c] >= HP[fixed.cells[c]];      // разрушено в прошлых боях: убрать можно бесплатно
   const partWork = (c, k, d) => { const f = 'wt'.includes(fixed.cells[c]) ? fixed.turns[c] : 0, same = k === fixed.cells[c], b = 'wt'.includes(k) ? d : 0; return [1, 2, 4].reduce((s, v) => s + (f & v && !(same && b & v) && !fallen(c) ? Math.ceil(partPrice(v) * RAZE) : 0) + (b & v && !(same && f & v) ? partPrice(v) : 0), 0); };
-  // хозяйство помогает, если оно пережило прошлый бой: поэтому цены не меняются, пока игрок строит. farms: сколько таких построек
-  const farms = k => fixed.cells.reduce((n, q, c) => n + (q === k && !(fixed.hurt[c] >= HP[k])), 0), less = p => Math.max(1, Math.round(p));
-  const STONY = 'wtgsudeANJ', WOODEN = 'pbqiyhrZVOЖ', saver = k => STONY.includes(k) ? 'C' : WOODEN.includes(k) ? 'L' : null;      // saver: какая постройка удешевляет
-  const price = k => STONY.includes(k) ? less(KINDS[k].price * (farms('C') ? 1 - FARM.stone : 1)) : WOODEN.includes(k) ? less(KINDS[k].price * (farms('L') ? 1 - FARM.wood : 1)) : k === 'a' ? less(KINDS.a.price * (farms('L') ? FARM.axe : 1)) : KINDS[k].price;
-  const food = () => 1 - (farms('Ж') ? FARM.milled : FARM.food) * Math.min(FARM.most, farms('F'));
-  // доход после победы: доля каждой целой постройки от общего. Все доли вместе это единица
-  const YIELD = { F: .14, C: .18, L: .18, Ж: .22 }, earners = () => { const out = {}; cells.forEach((k, c) => { if (YIELD[k] && !ruin(c)) out[k] = Math.min(k === 'F' ? FARM.most : 1, (out[k] || 0) + 1); }); return out; };
-  const mendOf = (k, h, d = 0) => HP[k] && h ? Math.max(1, Math.ceil((price(k) + partsOf(k, d)) * REPAIR * Math.min(1, Math.floor(h) / HP[k]) + (k === 'g' ? LEAF_FIX * Math.min(1, leafOf(h) / LEAF) : 0) - 1e-6)) : 0;
+  // постройка помогает, если пережила прошлый бой: поэтому цены не меняются, пока игрок строит. farms: сколько таких построек, count: сколько целых сейчас
+  const farms = k => fixed.cells.reduce((n, q, c) => n + (q === k && !(fixed.hurt[c] >= HP[k])), 0), count = k => cells.reduce((n, q, c) => n + (q === k && !ruin(c)), 0);
+  const STONY = 'wtgsudeANJ', WOODEN = 'pbqiyhrZVOЖ', saver = k => STONY.includes(k) ? 'C' : WOODEN.includes(k) ? 'L' : null;      // saver: чем платят за работу, камнем или деревом
+  const price = k => KINDS[k].price;
+  // сколько отрядов кормит замок и что дали каменоломни и лесорубки, которые дожили до конца боя
+  const larder = () => FARM.store + count('F') * (count('Ж') ? FARM.milled : FARM.ration) + (count('V') ? FARM.barn : 0);
+  const gather = () => { stock = { C: count('C') * FARM.stone, L: count('L') * FARM.wood }; };
+  // разрушенное отстраивают по цене новой постройки, повреждённое чинят дешевле; засыпанный ров прочищают за полцены
+  const mendOf = (k, h, d = 0) => HP[k] && h ? h >= HP[k] && k !== 'm' ? price(k) + partsOf(k, d) : Math.max(1, Math.ceil((price(k) + partsOf(k, d)) * REPAIR * Math.min(1, Math.floor(h) / HP[k]) + (k === 'g' ? LEAF_FIX * Math.min(1, leafOf(h) / LEAF) : 0) - 1e-6)) : 0;
   const raze = c => !KINDS[fixed.cells[c]] || fallen(c) ? 0 : Math.ceil(price(fixed.cells[c]) * RAZE);
-  // сколько стоят работы в клетке, если в ней окажется постройка k: починка старой либо снос старой и новая
-  const works = (c, k, d, h) => partWork(c, k, d) + (sameAs(c, k, d) ? h < fixed.hurt[c] ? mendOf(k, fixed.hurt[c], fixed.turns[c]) : 0 : raze(c) + (KINDS[k] ? price(k) : 0));
   // котёл: новый за полную цену, снос того, что пережил бой, за четверть
   const potCost = v => price(' pbqb'[v]), potWork = (c, v) => v === fixed.pots[c] ? 0 : fixed.pots[c] === 4 && v === 2 ? BOW_FIX : (fixed.pots[c] && fixed.pots[c] !== 4 ? Math.ceil(potCost(fixed.pots[c]) * RAZE) : 0) + (v ? potCost(v) : 0);
-  const now = c => works(c, cells[c], turns[c], hurt[c]) + potWork(c, pots[c]) + fitWork(c, fits[c]), then = (c, p) => fitWork(c, p.fit || (p.fix ? fits[c] & 15 : p.pot || p.up ? fits[c] : 0)) + works(c, p.k, p.d, p.fix ? 0 : p.pot || p.fit || p.up ? hurt[c] : fixed.hurt[c]) + potWork(c, p.pot || (pots[c] && holds(p.k, pots[c]) ? p.fix && pots[c] === 4 ? 2 : pots[c] : 0));
+  // все работы с прошлой победы: [камень, дерево, только золото]. Свой камень и дерево уходят первыми, чего не хватило, платят золотом; owed: сколько всего золота за эти работы
+  const split = (c, k, d, h, pot, fit) => { const s = [partWork(c, k, d), potWork(c, pot) + fitWork(c, fit), 0], same = sameAs(c, k, d), v = same ? h < fixed.hurt[c] ? mendOf(k, fixed.hurt[c], fixed.turns[c]) : 0 : KINDS[k] ? price(k) : 0, m = saver(k); if (!same) s[2] += raze(c); s[m === 'C' ? 0 : m === 'L' ? 1 : 2] += v; return s; };
+  const nowOf = c => cells[c] === fixed.cells[c] && turns[c] === fixed.turns[c] && hurt[c] >= fixed.hurt[c] && pots[c] === fixed.pots[c] && fits[c] === fixed.fits[c] ? null : split(c, cells[c], turns[c], hurt[c], pots[c], fits[c]);
+  const thenOf = (c, p) => split(c, p.k, p.d, p.fix ? 0 : p.pot || p.fit || p.up ? hurt[c] : fixed.hurt[c], p.pot || (pots[c] && holds(p.k, pots[c]) ? p.fix && pots[c] === 4 ? 2 : pots[c] : 0), p.fit || (p.fix ? fits[c] & 15 : p.pot || p.up ? fits[c] : 0));
+  const tally = () => { const s = [0, 0, 0]; for (let c = 0; c < ALL; c++) { const q = nowOf(c); if (q) for (let i = 0; i < 3; i++) s[i] += q[i]; } return s; }, owed = s => Math.max(0, s[0] - stock.C) + Math.max(0, s[1] - stock.L) + s[2];
+  // сделать и заплатить: если золота не хватает, всё остаётся как было. Ответ: { sum } или { lack }
+  function trade(change) {
+    const a = owed(tally()), was = [cells, turns, hurt, pots, fits].map(l => l.slice()); change(); const sum = owed(tally()) - a;
+    if (sum > gold) { [cells, turns, hurt, pots, fits] = was; return { lack: sum - gold }; } gold -= sum; plan = new Map(); return { sum };
+  }
+  // излишки камня и дерева продают, когда начинается бой. Ответ: сколько золота выручили
+  function market() { const s = tally(); let sum = 0; ['C', 'L'].forEach((k, i) => { const n = Math.max(0, stock[k] - s[i]); sum += Math.min(FARM.market, Math.floor(n * FARM.sell)); stock[k] -= n; }); gold += sum; return sum; }
   const razed = c => fixed.cells[c] !== '.' && !sameAs(c, cells[c], turns[c]);          // старое снесено
   const mended = c => sameAs(c, cells[c], turns[c]) && (hurt[c] < fixed.hurt[c] || fixed.pots[c] === 4 && pots[c] === 2 || fixed.fits[c] > 15 && fits[c] === fixed.fits[c] - 16);         // старое починено
   function stairTurns(i, j) {
@@ -428,13 +442,17 @@ const Castle = (() => {
     for (let q = a; ; q += Math.sign(b - a)) { const i = along ? q : i0, j = along ? j0 : q, c = at(i, j); if ('ue'.includes(tool)) { const p = inside(i, j) && !plan.has(c) ? whim(c, tool) : ''; if (typeof p !== 'string') { plan.set(c, p); if (cost() > gold) { plan.delete(c); return false; } } if (q === b) break; continue; } if (tool === 'h') { if (inside(i, j) && cells[c] === 'w' && !ruin(c) && !fits[c] && !plan.has(c) && outer(c)) { plan.set(c, { k: 'w', d: turns[c], fit: outer(c) }); if (cost() > gold) { plan.delete(c); return false; } } if (q === b) break; continue; } if (free(i, j) && !site(at(i, j), tool)) { plan.set(at(i, j), { k: tool, d: tool === 'y' ? facing(c) : 0 }); if (cost() > gold) { plan.delete(at(i, j)); return false; } } if (q === b) break; }
     return true;
   }
-  const mendOrder = 'gtwiyFCLЖANZVJOm', cost = () => { let s = 0; plan.forEach((p, c) => { s += p.axe ? price('a') : then(c, p) - now(c); }); return s; };
+  const mendOrder = 'gtwiyFCLЖANZVJOm', after = () => { const s = tally(); plan.forEach((p, c) => { if (p.axe) { s[2] += price('a'); return; } const a = nowOf(c), b = thenOf(c, p); for (let i = 0; i < 3; i++) s[i] += b[i] - (a ? a[i] : 0); }); return s; }, cost = () => plan.size ? owed(after()) - owed(tally()) : 0;
+  // сколько своего камня и дерева уйдёт на размеченное
+  const own_ = () => { const a = tally(), b = after(); return Math.min(stock.C, b[0]) - Math.min(stock.C, a[0]) + Math.min(stock.L, b[1]) - Math.min(stock.L, a[1]); };
   const damaged = () => cells.map((k, c) => c).filter(mendPrice);
-  const mendAll = () => damaged().reduce((s, c) => s + mendPrice(c), 0);
+  // починить всё: сколько это стоит золотом и сколько всего камня и дерева нужно
+  const mendPlan = () => { const was = plan; plan = new Map(damaged().map(c => [c, { k: cells[c], d: turns[c], fix: true }])); const s = [cost(), ...after()]; plan = was; return s; }, mendAll = () => mendPlan()[0];
   // наметить ремонт: сначала ворота, потом башни и стены, пока хватает золота
   function planMend() {
-    plan = new Map(); let left = gold; const list = damaged().sort((a, b) => mendOrder.indexOf(cells[a]) - mendOrder.indexOf(cells[b]));
-    for (const c of list) if (mendPrice(c) <= left) { left -= mendPrice(c); plan.set(c, { k: cells[c], d: turns[c], fix: true }); }
+    plan = new Map(); const list = damaged().sort((a, b) => mendOrder.indexOf(cells[a]) - mendOrder.indexOf(cells[b]));
+    for (const c of list) plan.set(c, { k: cells[c], d: turns[c], fix: true }); if (cost() <= gold) return;
+    plan = new Map(); for (const c of list) { plan.set(c, { k: cells[c], d: turns[c], fix: true }); if (cost() > gold) plan.delete(c); }
   }
   // удар по постройке; ответ: 0 вид прежний, 1 новые трещины, 2 рухнула
   function hit(c, n) { if (!HP[cells[c]] || ruin(c)) return 0; if (extra(c, WHIM.high)) n *= TOUGH; const a = cracks(c); hurt[c] = hurt[c] + n >= HP[cells[c]] ? HP[cells[c]] : hurt[c] + n; return ruin(c) ? 2 : cracks(c) !== a ? 1 : 0; }
@@ -451,19 +469,17 @@ const Castle = (() => {
   function thaw(keep) { const was = before, out = []; before = null; if (was && keep) { for (const c of snapped) if (pots[c] === 2) pots[c] = 4; snapped.clear(); fits.forEach((f, c) => { if (f && f < 16 && (lost.has(c) || ruin(c))) fits[c] = f + 16; }); lost.clear(); worn.clear(); fix(); cut = fell(); out.push(...cut); } burnt.clear(); snapped.clear(); worn.clear(); for (const c of lost) if (!was || was[c] === hurt[c]) out.push(c); lost.clear(); if (!was || keep) return out; was.forEach((v, c) => { if (v !== hurt[c]) out.push(c); }); hurt = was; return out; }
   // убрать постройку, а на месте снесённой старой вернуть её такой, как была. Ответ: какие клетки изменились и сколько золота это стоило
   function remove(c) {
-    if (trebAt(c) >= 0) c = trebAt(c); let k = cells[c], list = [c], sum = 0; const lift = k === '.';
-    if (potOf(c)) { const v = pots[c]; sum = potWork(c, 0) - potWork(c, v); if (sum > gold) return { lack: sum - gold }; pots[c] = 0; gold -= sum; plan = new Map(); return { list: [], sum, pot: v, at: c }; }
-    if (fits[c] && 'wg'.includes(k)) { sum = fitWork(c, 0) - fitWork(c, fits[c]); if (sum > gold) return { lack: sum - gold }; fits[c] = 0; gold -= sum; plan = new Map(); return { list: [c], sum, fit: k, at: c }; }
-    if ('wt'.includes(k) && !ruin(c) && turns[c]) { const v = [WHIM.door, WHIM.talus, WHIM.high].find(v => turns[c] & v), d = turns[c] & ~v; sum = partWork(c, k, d) - partWork(c, k, turns[c]); if (sum > gold) return { lack: sum - gold }; turns[c] = d; gold -= sum; plan = new Map(); return { list: [c], sum, whim: v, at: c }; }
-    if (lift && !razed(c)) { if (!axed.has(c) || busy(c)) return null; gold += axed.get(c); sum = -axed.get(c); axed.delete(c); felled[c] = 0; plan = new Map(); return { list: [c], sum, wood: true }; }
+    if (trebAt(c) >= 0) c = trebAt(c); let k = cells[c], list = [c]; const lift = k === '.';
+    if (potOf(c)) { const v = pots[c], r = trade(() => { pots[c] = 0; }); return r.lack ? r : { list: [], sum: r.sum, pot: v, at: c }; }
+    if (fits[c] && 'wg'.includes(k)) { const r = trade(() => { fits[c] = 0; }); return r.lack ? r : { list: [c], sum: r.sum, fit: k, at: c }; }
+    if ('wt'.includes(k) && !ruin(c) && turns[c]) { const v = [WHIM.door, WHIM.talus, WHIM.high].find(v => turns[c] & v), r = trade(() => { turns[c] &= ~v; }); return r.lack ? r : { list: [c], sum: r.sum, whim: v, at: c }; }
+    if (lift && !razed(c)) { if (!axed.has(c) || busy(c)) return null; const sum = -axed.get(c); gold -= sum; axed.delete(c); felled[c] = 0; plan = new Map(); return { list: [c], sum, wood: true }; }
     if (lift) { const a = rootOf(c, fixed.cells); if (SIZE[fixed.cells[a]]) { list = area(a, fixed.cells[a], fixed.turns[a]); if (YARD.includes(fixed.cells[a]) && cells.includes(fixed.cells[a])) return { lack: 0, why: T('Такая постройка уже есть, второй не нужно') }; if (list.some(q => cells[q] !== '.' || busy(q))) return { lack: 0, why: T('На старом месте стоит другое, сначала уберите его') }; } }
     else { c = rootOf(c); k = cells[c]; if (SIZE[k]) list = area(c, k, turns[c]); }
-    for (const q of list) sum += (lift ? 0 : works(q, '.', 0, 0) + potWork(q, 0) + fitWork(q, 0)) - now(q);
-    if (sum > gold) return { lack: sum - gold };
-    for (const q of list) { cells[q] = lift ? fixed.cells[q] : '.'; turns[q] = lift ? fixed.turns[q] : 0; hurt[q] = lift ? fixed.hurt[q] : 0; pots[q] = lift ? fixed.pots[q] : 0; fits[q] = lift ? fixed.fits[q] : 0; }
-    gold -= sum; plan = new Map(); return { list, sum, lift };
+    const r = trade(() => { for (const q of list) { cells[q] = lift ? fixed.cells[q] : '.'; turns[q] = lift ? fixed.turns[q] : 0; hurt[q] = lift ? fixed.hurt[q] : 0; pots[q] = lift ? fixed.pots[q] : 0; fits[q] = lift ? fixed.fits[q] : 0; } });
+    return r.lack ? r : { list, sum: r.sum, lift };
   }
-  function undoMend(c) { c = rootOf(c); if (!mended(c)) return false; const bow = fixed.pots[c] === 4 && pots[c] === 2, fit = fixed.fits[c] > 15 && fits[c] === fixed.fits[c] - 16; if (fit) { gold += fitWork(c, fits[c]); fits[c] = fixed.fits[c]; } gold += (hurt[c] < fixed.hurt[c] ? mendOf(cells[c], fixed.hurt[c], fixed.turns[c]) : 0) + (bow ? BOW_FIX : 0); hurt[c] = fixed.hurt[c]; if (bow) pots[c] = 4; return true; }
+  function undoMend(c) { c = rootOf(c); if (!mended(c)) return false; const bow = fixed.pots[c] === 4 && pots[c] === 2, fit = fixed.fits[c] > 15 && fits[c] === fixed.fits[c] - 16; trade(() => { if (fit) fits[c] = fixed.fits[c]; hurt[c] = fixed.hurt[c]; if (bow) pots[c] = 4; }); return true; }
   // тень от построек в точке: 0 тень, 1 солнце
   function shade(x, y, z) {
     for (let t = .7; t < 14; t += .7) { const a = Math.floor((x - t - X0 + M) * R), b = Math.floor((y + .12 * t - Y0 + M) * R); if (a < 0) break; if (a < S && b >= 0 && b < SH && top[(b * S + a) * 2]) { const i = Math.max(0, Math.min(N - 1, Math.floor((a / R - M) / CELL))), j = Math.max(0, Math.min(H - 1, Math.floor((b / R - M) / CELL))); if (top[(b * S + a) * 2] / 16 + bases[j * N + i] - 20 > z + .5 + .7 * t) return 0; } }
@@ -475,7 +491,7 @@ const Castle = (() => {
   }
   // замки, сохранённые на прежней площадке 12 на 12, переносятся на своё место на холме
   // раньше постройки были слабее: урон из старых записей пересчитываем на новую прочность
-  const WAS = { w: 300, g: 400, t: 500 }, stronger = (s, cells, list) => s.hp || !Array.isArray(list) ? list : list.map((h, c) => WAS[cells[c]] && h > 0 ? h >= WAS[cells[c]] ? HP[cells[c]] : Math.floor(Math.floor(h) * HP[cells[c]] / WAS[cells[c]]) + h % 1 : h);
+  const WAS = { 0: { w: 300, g: 400, t: 500 }, 2: { g: 540 } }, stronger = (s, cells, list) => { const was = WAS[s.hp || 0]; return !was || !Array.isArray(list) ? list : list.map((h, c) => was[cells[c]] && h > 0 ? h >= was[cells[c]] ? HP[cells[c]] : Math.floor(Math.floor(h) * HP[cells[c]] / was[cells[c]]) + h % 1 * (cells[c] === 'g' ? LEAF / 150 : 1) : h); };
   const fitsTo = l => l.map(v => v.toString(32)).join(''), fitsFrom = (t, k) => k.map((q, c) => { const v = typeof t === 'string' ? parseInt(t[c], 32) || 0 : 0; return q === 'w' ? v & 15 ? v : 0 : q === 'g' ? v & 1 ? v & 17 : 0 : 0; });
   let wasOld = false; const old12 = c => (Math.floor(c / 12) + 24) * N + c % 12 + 22;
   function grown(s) {
@@ -485,17 +501,17 @@ const Castle = (() => {
     return { ...s, cells: str(s.cells, '.'), turns: str(String(s.turns), 0), hurt: arr(s.hurt), pots: typeof s.pots === 'string' ? str(s.pots, 0) : undefined, old: typeof s.old === 'string' ? str(s.old, 0) : undefined, fixed: f || undefined };
   }
   return {
-    N, H, CELL, X0, Y0, S, SH, M, init, site, chop, choppable, axed: c => axed.has(c) && cells[c] === '.' && trebAt(c) < 0, shut: c => shut[c], veil: c => veil[c], rim: c => rim[c] && !shut[c], tilt: c => high[c] - low[c], ford: c => ford[c], wood, get cut() { return cut; }, fitsAt, get trees() { return trees; }, set felledNow(q) { cut = q; }, farms, price, food, FARM, SIZE, isNew: c => fixed.cells[c] !== cells[c], YARD, LONG, HUTS, SMALL, GRAIN, heart: (c, k = cells[c], d = turns[c]) => center(c % N, Math.floor(c / N), k, d), half: (c, k = cells[c], d = turns[c]) => LONG.includes(k) ? d ? [2, 4] : [4, 2] : [(SIZE[k] || 1) * 2, (SIZE[k] || 1) * 2], area, rootOf, get felled() { return felled; }, base, baseOf, level: c => level[c], get bases() { return bases; }, old12, get wasOld() { return wasOld; }, KINDS, inside, parts, rebuildTop, tap, line, cost, commit, remove, shade, HP, REWARD, ruin, cracks, mendPrice, razed, mended, undoMend, mendAll, damaged, planMend, hit, freeze, thaw, wounds: () => hurt.reduce((s, h) => s + h, 0), pot: potOf, treb: c => { const a = trebAt(c); return a >= 0 && potOf(a) ? a : -1; }, wreck: c => burnt.add(c), snap: c => snapped.add(c), BOW_FIX, filled: c => cells[c] === 'm' ? Math.min(1, hurt[c] / HP.m) : 0, opened, barred, leafOut, hitLeaf, hitFit, fit: fitOf, bar: c => cells[c] === 'g' && (fitOf(c) || plan.has(c) && plan.get(c).fit) ? 1 : 0, frail: c => 'iy'.includes(cells[c]) && cells[c] !== '.' && !ruin(c), wood_: c => Math.min(1, hurt[c] / HP[cells[c]]), wear: c => cells[c] === 'g' ? Math.min(1, (leafOf(hurt[c]) + (fitOf(c) ? worn.get(c) || 0 : 0)) / (LEAF + (fitOf(c) ? FIT_HP.g : 0))) : 0, leafWear: c => Math.min(1, leafOf(hurt[c]) / LEAF), turn: c => turns[c], pay(n) { gold -= n; }, set busy(f) { busy = f; },
-    get crag() { return crag; }, rocky: c => rock[c] === '1', hard: c => stony[c] === '1', mill: millAt, WHEEL, RIVER, YIELD, earners, saver, fallen,
+    N, H, CELL, X0, Y0, S, SH, M, init, site, chop, choppable, axed: c => axed.has(c) && cells[c] === '.' && trebAt(c) < 0, shut: c => shut[c], veil: c => veil[c], rim: c => rim[c] && !shut[c], tilt: c => high[c] - low[c], ford: c => ford[c], wood, get cut() { return cut; }, fitsAt, get trees() { return trees; }, set felledNow(q) { cut = q; }, farms, count, price, larder, gather, market, own: own_, mendPlan, get stock() { return stock; }, FARM, SIZE, isNew: c => fixed.cells[c] !== cells[c], YARD, LONG, HUTS, SMALL, ARMS, heart: (c, k = cells[c], d = turns[c]) => center(c % N, Math.floor(c / N), k, d), half: (c, k = cells[c], d = turns[c]) => LONG.includes(k) ? d ? [2, 4] : [4, 2] : [(SIZE[k] || 1) * 2, (SIZE[k] || 1) * 2], area, rootOf, get felled() { return felled; }, base, baseOf, level: c => level[c], get bases() { return bases; }, old12, get wasOld() { return wasOld; }, KINDS, inside, parts, rebuildTop, tap, line, cost, commit, remove, shade, HP, REWARD, ruin, cracks, mendPrice, razed, mended, undoMend, mendAll, damaged, planMend, hit, freeze, thaw, wounds: () => hurt.reduce((s, h) => s + h, 0), pot: potOf, treb: c => { const a = trebAt(c); return a >= 0 && potOf(a) ? a : -1; }, wreck: c => burnt.add(c), snap: c => snapped.add(c), BOW_FIX, filled: c => cells[c] === 'm' ? Math.min(1, hurt[c] / HP.m) : 0, opened, barred, leafOut, hitLeaf, hitFit, fit: fitOf, bar: c => cells[c] === 'g' && (fitOf(c) || plan.has(c) && plan.get(c).fit) ? 1 : 0, frail: c => 'iy'.includes(cells[c]) && cells[c] !== '.' && !ruin(c), wood_: c => Math.min(1, hurt[c] / HP[cells[c]]), wear: c => cells[c] === 'g' ? Math.min(1, (leafOf(hurt[c]) + (fitOf(c) ? worn.get(c) || 0 : 0)) / (LEAF + (fitOf(c) ? FIT_HP.g : 0))) : 0, leafWear: c => Math.min(1, leafOf(hurt[c]) / LEAF), turn: c => turns[c], pay(n) { gold -= n; }, set busy(f) { busy = f; },
+    get crag() { return crag; }, rocky: c => rock[c] === '1', hard: c => stony[c] === '1', mill: millAt, WHEEL, RIVER, saver, fallen,
     WHIM, extra, high: c => cells[c] === 'w' && !!(turns[c] & 1) && !ruin(c), talus: c => extra(c, 4) && !ruin(c), wicket: c => cells[c] === 'w' && turns[c] & 2 && !ruin(c) ? wicket(c % N, Math.floor(c / N)) : -1, whim, partPrice,
     get tool() { return tool; }, set tool(t) { tool = t; plan = new Map(); },
     get plan() { return plan; }, clearPlan() { plan = new Map(); }, restore(p) { plan = new Map(p); }, get gold() { return gold; }, get cells() { return cells; },
     has: k => cells.includes(k),
-    save: () => ({ v: 1, hp: 2, map: 2, felled: felled.join(''), axed: [...axed], gold, cells: cells.join(''), turns: turns.join(''), hurt: before || hurt, pots: pots.join(''), fits: fitsTo(fits), fixed: { pots: fixed.pots.join(''), fits: fitsTo(fixed.fits), cells: fixed.cells.join(''), turns: fixed.turns.join(''), hurt: fixed.hurt } }),
+    save: () => ({ v: 1, hp: 3, map: 2, felled: felled.join(''), axed: [...axed], gold, stock: [stock.C, stock.L], cells: cells.join(''), turns: turns.join(''), hurt: before || hurt, pots: pots.join(''), fits: fitsTo(fits), fixed: { pots: fixed.pots.join(''), fits: fitsTo(fixed.fits), cells: fixed.cells.join(''), turns: fixed.turns.join(''), hurt: fixed.hurt } }),
     load(s) {
       s = grown(s); if (!s || s.v !== 1 || typeof s.cells !== 'string' || s.cells.length !== ALL || /[^.wgtmsiyKkCcLlFfZzANnVvJjOoЖж]/.test(s.cells) || !/^[0-7]+$/.test(s.turns) || s.turns.length !== ALL || !(s.gold >= 0)) return false;
       s = { ...s, hurt: stronger(s, s.cells, s.hurt), fixed: s.fixed && typeof s.fixed.cells === 'string' ? { ...s.fixed, hurt: stronger(s, s.fixed.cells, s.fixed.hurt) } : s.fixed };
-      felled = Array(ALL).fill(0).map((_, c) => typeof s.felled === 'string' && s.felled[c] === '1' ? 1 : 0); axed = new Map(Array.isArray(s.axed) ? s.axed.filter(e => Array.isArray(e) && felled[e[0]] && e[1] >= 0 && e[1] < 100) : []); cells = [...s.cells]; turns = [...s.turns].map(Number); gold = Math.floor(s.gold); before = null;
+      felled = Array(ALL).fill(0).map((_, c) => typeof s.felled === 'string' && s.felled[c] === '1' ? 1 : 0); axed = new Map(Array.isArray(s.axed) ? s.axed.filter(e => Array.isArray(e) && felled[e[0]] && e[1] >= 0 && e[1] < 100) : []); cells = [...s.cells]; turns = [...s.turns].map(Number); gold = Math.floor(s.gold); stock = { C: 0, L: 0 }; if (Array.isArray(s.stock)) ['C', 'L'].forEach((k, i) => { stock[k] = Math.max(0, Math.min(5000, Math.round(s.stock[i]) || 0)); }); before = null;
       hurt = cells.map((k, c) => HP[k] && Array.isArray(s.hurt) && s.hurt[c] > 0 ? Math.min(HP[k], +s.hurt[c]) : 0);
       const potsFrom = (t, k) => k.map((q, c) => typeof t === 'string' && '1234'.includes(t[c]) && holds(q, +t[c]) ? +t[c] : 0); pots = potsFrom(s.pots, cells); worn.clear(); lost.clear(); fits = fitsFrom(s.fits, cells);
       const f = s.fixed, old = c => typeof s.old === 'string' && s.old[c] === '1';        // old: запись прошлой версии
@@ -506,6 +522,6 @@ const Castle = (() => {
     },
     // простой замок для начала игры: ров с трёх сторон, справа его нет, это слабое место. squads: вид отряда и клетка прежней площадки 12 на 12
     SIMPLE: { cells: '........................' + '.mmmmmm......mtwwwwt.....mw...sw.....mg.Kk.w.....mw.kk.w.....mws...w.....mtwwwwt....' + '....................................', turns: { 54: 0, 87: 2 }, big: [38, 98], squads: [['archer', 50], ['archer', 86], ['sword', 63], ['archer', 100], ['sword', 89]] },
-    reset() { felled.fill(0); axed.clear(); cells.fill('.'); turns.fill(0); hurt.fill(0); pots.fill(0); fits.fill(0); worn.clear(); lost.clear(); fixed = blank(); before = null; gold = START_GOLD; plan = new Map(); }
+    reset() { felled.fill(0); axed.clear(); cells.fill('.'); turns.fill(0); hurt.fill(0); pots.fill(0); fits.fill(0); worn.clear(); lost.clear(); fixed = blank(); before = null; gold = START_GOLD; stock = { C: 0, L: 0 }; plan = new Map(); }
   };
 })();
