@@ -15,7 +15,6 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
-@font-face{font-family:Title;src:url(title.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0400-04FF}@font-face{font-family:Title;src:url(title-en.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#141c12;color:#f3ead6;font:600 15px/1.35 "Alegreya Sans","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -51,6 +50,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #tabs button[aria-selected=true]{background:#4b3a22;color:#ffe2a0}
 #fight{order:3;margin-left:auto;height:44px;padding:0 18px;white-space:nowrap;border-radius:6px;background:#a3261a;color:#fff4d8;font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #war{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:none;gap:16px;align-items:center;height:56px;padding:0 6px 0 18px;border-radius:7px;background:rgba(30,23,15,.86);font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#raids{display:flex;gap:5px;margin-left:-6px}#raids[hidden]{display:none}#raids i{display:block!important;width:10px;height:14px;border:1.5px solid #ff9c86;border-radius:1px 1px 6px 6px}#raids .now{background:#ff9c86}#raids .past{opacity:.35;background:#ff9c86}#wave small{font-size:14px;color:#e9dcc0}
 #war b{font-size:23px;color:#9dc0f5}#war b+b,#theirs{color:#ff9c86!important}
 #stop{height:44px;margin-left:6px;padding:0 16px;border-radius:5px;background:#3b2f20;font-size:14px}
 #taking{position:fixed;left:50%;top:10px;width:260px;margin-left:-130px;height:30px;border-radius:5px;background:rgba(22,17,11,.84);overflow:hidden;display:grid;place-items:center;font-size:14px}
@@ -71,7 +71,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #tools button{display:grid;grid-template-rows:32px auto auto;justify-items:center;min-width:74px;padding:2px 5px 3px;border-radius:5px;background:none;line-height:1.1}
 #tools img{height:32px;width:46px;object-fit:contain;pointer-events:none}
 #tools span{font-size:13px;white-space:nowrap}
-#tools small{font-size:13px;color:#ffd77e;font-variant-numeric:tabular-nums}#tools small.cheap{color:#a5ea78}
+#tools small{font-size:13px;color:#ffd77e;font-variant-numeric:tabular-nums}#tools small.cheap{color:#a5ea78}#tools small s{color:#d8c9a6;opacity:.6;font-size:.86em;margin-right:1px}#tools #tool-C span{letter-spacing:-.05em}#story{white-space:pre-line}
 #tools button[aria-pressed=true]{background:#7a5420}
 #tools button:disabled{opacity:.5;cursor:default}#tools button.locked img,#tools button.locked span{opacity:.5}#tools button.locked small{font-size:11px;color:#f0b49e}
 #ask{position:fixed;left:0;top:0;display:flex;gap:6px;align-items:center;pointer-events:none;will-change:transform}
@@ -124,54 +124,62 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 @media(max-height:480px){#tools:has(#tool-w:not([hidden])){grid-template-columns:repeat(3,1fr)}#panel:has(#tool-w:not([hidden])){width:calc(168px + max(8px,env(safe-area-inset-right)))}#panel #tools:has(#tool-w:not([hidden])) span{font-size:clamp(9px,1.3vw,10.5px)}#panel #tools:has(#tool-w:not([hidden])) small{font-size:10px;letter-spacing:-.03em}#panel #tools:has(#tool-w:not([hidden])) button{padding-inline:0}}
 #tool-spear span{font-size:11px;letter-spacing:-.2px}#tool-xbow span{font-size:10.500px;letter-spacing:-.4px}
 #war{left:auto;transform:none;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:auto;min-width:112px;height:auto;grid-template-columns:auto auto;gap:4px 8px;justify-content:space-between;padding:8px 10px}
-.war #war{display:grid}#war b{text-align:right}#stop{grid-column:span 2;height:48px;margin:4px -4px -2px;padding:0 6px;white-space:normal;line-height:1.15}
+.war #war{display:grid}#war b{text-align:right}#raids{grid-column:span 2;justify-content:flex-end;margin:0}#stop{grid-column:span 2;height:48px;margin:4px -4px -2px;padding:0 6px;white-space:normal;line-height:1.15}
 #note{top:10px;max-width:calc(100% - 300px)}#taking:not([hidden])~#note{top:48px}
 }
-/* загрузка и главное меню: тёмная ткань, золочёная рама вокруг экрана, виды карт в витых рамках */
-#load{--rim:clamp(17px,4.6vmin,34px);position:fixed;inset:0;overflow:auto;display:grid;place-content:safe center;gap:14px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#0000 40%,#000a) fixed,#141c12 url(gild-cloth.webp) 50% 0/120px;transition:opacity .5s;padding:max(var(--rim),env(safe-area-inset-top)) max(var(--rim),env(safe-area-inset-right)) max(var(--rim),env(safe-area-inset-bottom)) max(var(--rim),env(safe-area-inset-left))}
-#load::after{content:"";position:fixed;inset:0;z-index:3;border:var(--rim) solid #6b4a1c;border-image:url(gild-frame.webp) 96/1 round;filter:drop-shadow(0 2px 5px #000b);pointer-events:none}
-#load.off{opacity:0;pointer-events:none}
-#load header{display:contents}#load #msg{order:1}
-/* название: золотые буквы, по бокам завитки. Поменять имя можно прямо в тексте h1, ширина подстроится */
-#load h1{display:flex;align-items:center;justify-content:center;gap:.22em;margin:0;font:700 clamp(38px,11.5vmin,84px)/1 Title,Georgia,serif;letter-spacing:.03em;white-space:nowrap;color:#e9bf62;flex-wrap:nowrap;background:linear-gradient(#fff3c0 18%,#efc566 42%,#b97a22 58%,#f3cf78 78%,#8f5a18) text;-webkit-text-fill-color:#0000;filter:drop-shadow(0 1px 0 #3a2008) drop-shadow(0 3px 5px #000c)}
-#load h1::before,#load h1::after{content:"";flex:none;width:2.05em;height:.55em;background:url(gild-flourish.webp) 50%/100% 100%}#load h1::after{transform:scaleX(-1)}
-#load.pick #bar,#load.pick #msg,#load:not(.pick) #maps{display:none}
-#load.pick{display:flex;flex-direction:column;gap:0}#load.pick header{display:block;flex:none;padding:clamp(6px,2.2vmin,22px) 0 clamp(5px,1.7vmin,18px)}
-/* язык: крошечная надпись на нижней планке рамы */
-#lang{position:fixed;z-index:4;right:calc(var(--rim)*1.7);bottom:0;height:calc(var(--rim) + 12px);padding:12px 6px 0;border:0;border-radius:0;background:none;display:none;align-items:center;gap:4px;font:600 calc(var(--rim)*.46)/1 system-ui,sans-serif;letter-spacing:.04em;color:#e9c67a}#load.pick #lang{display:flex}#lang::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:calc(var(--rim)*.17);height:calc(var(--rim)*.66);background:#2a0c08;border-radius:2px}#lang b,#lang i{font:inherit;opacity:.45}html[lang=en] #lang b,html[lang=ru] #lang i{opacity:.95}
-/* три вида: вертикально полосами, горизонтально столбцами */
-#maps{--rope:clamp(7px,1.7vmin,12px);flex:1 0 auto;display:grid;grid-template-rows:repeat(3,minmax(150px,1fr));gap:clamp(5px,1.6vmin,16px);padding:0 clamp(6px,1.8vmin,20px) clamp(6px,1.8vmin,20px)}
-#maps>div{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:14px 18px 17px;background:#20291a;box-shadow:0 3px 10px #000a}
-#maps>div::after{content:"";position:absolute;inset:0;border:var(--rope) solid #6b4a1c;border-image:url(gild-rope.webp) 36/1 round;pointer-events:none}
-#maps picture{position:absolute;inset:calc(var(--rope)*.6);overflow:hidden;cursor:pointer}#maps img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
-#maps picture::after{content:"";position:absolute;inset:0;background:linear-gradient(74deg,#0c1109ee 6%,#0c110999 32%,#0c110900 58%),radial-gradient(ellipse at 60% 45%,#0000 55%,#0c1109a0)}
-/* уголки */
-#maps>div::before,#maps picture::before{content:"";position:absolute;z-index:1;top:calc(var(--rope)*.7);left:calc(var(--rope)*.7);width:clamp(56px,17vmin,120px);aspect-ratio:1;background:url(gild-corner.webp) 0 0/100%;pointer-events:none}
-#maps picture::before{top:0;left:auto;right:0;transform:scaleX(-1)}
-#maps b{position:relative;z-index:1;font:700 clamp(31px,8.6vmin,60px)/1 Title,Georgia,serif;color:#ffe7ad;text-shadow:0 1px 0 #4a2c0a,0 2px 8px #000,0 0 18px #000a;pointer-events:none}
-#maps p{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 8px;margin:9px 0 0}#maps em{flex:100%;text-wrap:balance;font-style:normal;font-weight:600;color:#ffd0bd;text-shadow:0 1px 4px #000}
-#maps button{height:46px;padding:0 13px 2px;border:0;border-radius:0;background:none;border-image:url(gild-dark.webp) 44 fill/22px;font:700 19px/1 Title,Georgia,serif;letter-spacing:.01em;white-space:nowrap;color:#f7dfa2;text-shadow:0 1px 2px #000;filter:drop-shadow(0 2px 4px #0009)}
-#maps p button:first-child{border-image-source:url(gild-gold.webp);color:#2a1703;text-shadow:0 1px 0 #ffe9ac}#maps p button.yes{border-image-source:url(gild-red.webp);color:#fff0cc;text-shadow:0 1px 2px #000}
-#maps button:active{filter:brightness(.82)}
-@media(min-aspect-ratio:1/1){#maps{grid-template:minmax(200px,1fr)/repeat(3,minmax(0,1fr))}#maps>div{align-items:center;padding:14px 10px 18px}#maps img{object-position:62% 0}#maps picture::after{background:linear-gradient(0deg,#0c1109f5 10%,#0c1109a0 36%,#0c110900 62%),radial-gradient(ellipse at 50% 45%,#0000 60%,#0c110990)}#maps b{font-size:clamp(25px,7.4vmin,58px)}#maps p{justify-content:center}#maps em{text-align:center}}
-@media(min-aspect-ratio:1/1) and (max-width:1023px){#maps p{gap:4px;flex-wrap:nowrap}#maps p:has(em){flex-wrap:wrap}#maps button{height:44px;padding:0 13px 2px;font-size:clamp(13.5px,1.95vw,18px);border-image-width:19px}html[lang=ru] #maps button{padding:0 8px 2px;font-size:clamp(12.5px,1.8vw,18px)}}
-/* вертикально завитки сходятся под названием */
-@media(max-aspect-ratio:1/1){#load h1{flex-wrap:wrap;gap:0 .05em;font-size:min(11vw,84px);padding:0 2vw}#load h1::before,#load h1::after{order:1;width:2.2em;height:.5em;margin-top:-.02em}#load h1::before{margin-left:12%}#load h1::after{margin-right:12%}}
-@media(min-aspect-ratio:1/1) and (max-width:759px){html[lang=ru] #maps button{padding:0 6px 2px;font-size:11.5px}}
-@media(max-height:400px){#load h1{font-size:33px}#load.pick header{padding:3px 0 4px}}
-@media(min-width:1024px) and (min-height:600px){#maps button{height:58px;padding:0 20px 3px;font-size:24px;border-image-width:26px}#maps>div{padding-bottom:34px}#maps p{gap:12px;margin-top:16px}}
-#bar{width:min(260px,70vw);height:6px;margin:auto;border-radius:3px;background:#34402c;overflow:hidden}
-#bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#e0b04c}
 #over form>div{flex-wrap:wrap}
+/* Меню-карта. */
+@font-face{font-family:Alg;src:url(alegreya-sc-cyrillic-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0400-04FF}
+@font-face{font-family:Alg;src:url(alegreya-sc-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
+@font-face{font-family:AlgS;src:url(alegreya-sans-cyrillic-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0400-04FF}
+@font-face{font-family:AlgS;src:url(alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
+#load{--s:1;--t:1;--p:1;position:fixed;inset:0;overflow:hidden;background:#4d5f2c 50%/cover;color:#eee4cd;font:700 15px/1.2 AlgS,"Trebuchet MS",sans-serif;transition:opacity .5s}
+#load.off{opacity:0;pointer-events:none}
+#load::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 8px rgba(14,11,5,.62)}
+#load button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-shadow:0 1px 1px #000,0 0 3px rgba(0,0,0,.75)}
+#load button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#land{position:absolute;background-size:100% 100%}
+#land img{display:block;width:100%;height:100%;opacity:0;transition:opacity .25s}#land img.on{opacity:1}
+#load header{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top) + 8px*var(--t));width:calc(322px*var(--t));height:calc(46px*var(--t));transform:translateX(-50%);pointer-events:none}
+#load header::before{content:"";position:absolute;left:calc(-3px*var(--t));right:calc(-3px*var(--t));top:calc(-56px*var(--t));bottom:calc(-3px*var(--t));background:url(menu-title.webp) 0 0/100% 100%;filter:drop-shadow(0 4px 4px rgba(10,7,3,.7))}
+#load h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#maps{display:contents}
+.site{position:absolute!important;z-index:1;display:block}
+.site span{position:absolute;left:50%;bottom:0;box-sizing:border-box;width:calc(134px*var(--k));height:calc(40px*var(--k));padding-top:calc(3px*var(--k));transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:calc(13px*var(--k));line-height:calc(14px*var(--k));background:url(menu-tag.webp) 50%/102.500% 109%;box-shadow:0 3px 6px rgba(10,7,3,.6)}
+.site b{display:block;font:700 calc(18px*var(--k))/calc(19px*var(--k)) Alg,Georgia,serif}
+.site[aria-pressed=true] span{background-image:url(menu-tagon.webp)}
+.site:active span,#board button:active{filter:brightness(.84)}
+#board{position:absolute;z-index:2;left:50%;bottom:calc(max(env(safe-area-inset-bottom),14px) + 8px);transform:translateX(-50%);box-sizing:border-box;width:calc(366px*var(--p));min-height:calc(154px*var(--p));padding:calc(10px*var(--p)) calc(14px*var(--p)) calc(9px*var(--p));display:flex;flex-direction:column;background:url(menu-panv.webp) 50%/101.500% 103.500%;box-shadow:0 5px 12px rgba(10,7,3,.65);text-shadow:0 1px 1px #000,0 0 3px rgba(0,0,0,.75)}
+#board.idle{visibility:hidden}
+#board b{display:block;padding:0 calc(6px*var(--p));font:700 calc(27px*var(--p))/calc(30px*var(--p)) Alg,Georgia,serif;color:#f4ecd8}
+#board i{display:block;padding:0 calc(6px*var(--p));font-style:normal;font-size:calc(16px*var(--p));line-height:calc(20px*var(--p))}
+#board em{display:flex;justify-content:space-between;flex:1;padding:calc(3px*var(--p)) calc(6px*var(--p)) 0;font-style:normal;font-size:calc(16px*var(--p));line-height:calc(20px*var(--p));color:#ecd3a8}
+#board p{display:flex;gap:calc(8px*var(--p));margin:0}
+#board button{flex:1;height:calc(max(44px,45px*var(--p)));font:700 calc(19px*var(--p))/1 Alg,Georgia,serif;white-space:nowrap;padding-bottom:3px;background:url(menu-b1.webp) 50%/102% 107%;box-shadow:0 2px 4px rgba(8,5,2,.6)}
+#board button.go{background-image:url(menu-b0.webp)}#board button.yes{background-image:url(menu-b2.webp)}
+#lang{position:absolute;z-index:3;display:none;right:max(12px,env(safe-area-inset-right));bottom:0;height:22px;padding:0 9px!important;font-size:12px!important}
+#lang::before{content:"";position:absolute;inset:-22px -12px 0}
+#lang b,#lang i{font:inherit;opacity:.55}#lang b{margin-right:4px}html:not([lang=ru]) #lang b,html[lang=ru] #lang i{opacity:1}
+#load.pick #lang{display:block;background:rgba(25,17,10,.72);border-radius:3px 3px 0 0}
+#load.pick #bar,#load.pick #msg,#load:not(.pick) .site,#load:not(.pick) #board{display:none}
+#msg{position:absolute;z-index:2;left:50%;top:58%;transform:translate(-50%,-100%);width:max-content;max-width:86vw;padding:9px 18px 20px;border-radius:4px;background:rgba(25,17,10,.8);font-size:16px;text-align:center}
+#msg:empty{display:none}
+#bar{position:absolute;z-index:2;left:50%;top:58%;width:min(200px,60vw);height:6px;margin:-14px 0 0;transform:translateX(-50%);border-radius:3px;background:#57483a;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#4f86d6}
+#load.wide header{top:calc(env(safe-area-inset-top) + 7px*var(--t));height:calc(42px*var(--t));width:calc(294px*var(--t))}
+#load.wide #board{bottom:calc(max(env(safe-area-inset-bottom) - 12px,8px));flex-direction:row;align-items:center;gap:calc(14px*var(--p));width:min(732px*var(--p),100vw - max(env(safe-area-inset-left),10px) - max(env(safe-area-inset-right),10px));min-height:max(62px,64px*var(--p));padding:0 calc(14px*var(--p));background:url(menu-panh.webp) 50%/100.800% 109%}
+#load.wide #board div{flex:1 1 auto;min-width:0}
+#load.wide #board b{display:block;padding:0 0 0 4px;font-size:max(18px,21px*var(--p));line-height:1.1}
+#load.wide #board i{display:block;padding:0 0 0 4px;font-size:max(12.500px,14px*var(--p));line-height:1.15}
+#load.wide #board em{flex:none;display:block;padding:0;font-size:max(12.500px,15px*var(--p));line-height:1.4;white-space:nowrap}#load.wide #board em span{display:block}
+#load.wide #board p{flex:none}#load.wide #board button{min-width:max(104px,140px*var(--p));padding:0 8px 3px;font-size:max(14px,17px*var(--p))}
+#load.wide #lang{bottom:auto;top:max(env(safe-area-inset-top),10px);right:max(14px,env(safe-area-inset-right));border-radius:3px}
 /* отдельное приложение: весь экран, отступы под вырез и нижнюю полоску телефона */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 @media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 #note,#taking{translate:0 max(0px,var(--st) - 8px)}
 @media(max-aspect-ratio:10999/10000){#panel{padding-bottom:max(6px,var(--sb))}#war{bottom:max(6px,var(--sb))}}
 @media(min-aspect-ratio:11/10){#top,#panel{padding-top:max(8px,var(--st))}}
-#load{padding:calc(var(--rim) + var(--st)) calc(var(--rim) + var(--sr)) calc(var(--rim) + var(--sb)) calc(var(--rim) + var(--sl))}
-#load::after{inset:var(--st) var(--sr) var(--sb) var(--sl)}
-#lang{right:calc(var(--rim)*1.7 + var(--sr));bottom:var(--sb)}
 </style>
 </head>
 <body>
@@ -186,7 +194,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 <button id="xray" type="button" aria-pressed="true" aria-label="Soldier outlines through walls" hidden><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="7" r="3.600"/><path d="M6 22v-4q0-4.500 7-4.500t7 4.500v4"/><path class="no" d="M4 3l18 20"/></svg>Outlines</button>
 <button id="sound" type="button" aria-pressed="true" aria-label="Sound" hidden><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v6h4l6 5V5L8 10z" fill="currentColor"/><path class="yes" d="M17.500 9.500q2.500 3.500 0 7M20.500 6.500q5 6.500 0 13"/><path class="no" d="M18 10l6 6M24 10l-6 6"/></svg></button>
 </div>
-<div id="war">Yours <b id="ours">0</b> Enemies <b id="theirs">0</b><button id="stop" type="button">Stop battle</button></div>
+<div id="war">Yours <b id="ours">0</b> Enemies <b id="theirs">0</b><span id="raids" role="img" hidden></span><button id="stop" type="button">Stop battle</button></div>
 <div id="taking" hidden><i></i><span>The enemy is taking the keep</span></div>
 <div id="panel" hidden><div id="line"><div id="tabs" role="tablist"><button id="tab-castle" type="button" role="tab" aria-selected="true">Castle</button><button id="tab-army" type="button" role="tab" aria-selected="false">Army</button><button id="tab-farm" type="button" role="tab" aria-selected="false">Estate</button></div></div><div id="tools" role="toolbar" aria-label="Buildings"></div></div>
 <div id="ask" hidden><button id="cancel" type="button" aria-label="Clear the plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="sum"></span><button id="build" type="button" aria-label="Build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6"/></svg></button></div>
@@ -194,10 +202,12 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 <div id="wave" role="status" hidden></div>
 <div id="over" hidden><form onsubmit="return false"><h2 id="verdict"></h2><p id="story"></p><div><button id="restart" type="button">Start over</button><button id="ransom" type="button" hidden>Ransom the king</button><button id="retry" type="button">Rebuild the castle</button></div></form></div>
 <div id="note" class="off"></div>
-<div id="load"><header><h1>Hold the Walls</h1><div id="msg">Loading the map…</div></header><div id="maps"></div><div id="bar"><i></i></div><button id="lang" type="button" aria-label="Language"><b>EN</b><i>RU</i></button></div>
+<div id="load"><header><h1>Hold the Walls</h1></header><div id="msg">Loading the map…</div><div id="maps"></div><div id="bar"><i></i></div><button id="lang" type="button" aria-label="Language"><b>EN</b><i>RU</i></button></div>
 <script src="texts.js"></script>
 <script src="castle.js"></script>
 <script src="battle.js"></script>
+<script src="blur.js"></script>
+<script src="menu.js"></script>
 <script src="packs.js"></script>
 <script src="app.js"></script>
 <script src="game.js"></script>

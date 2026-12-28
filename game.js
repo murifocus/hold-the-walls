@@ -89,7 +89,7 @@ function setSound(on) { Sound.turn(on); $('sound').setAttribute('aria-pressed', 
 // шаг боя и места солдат на экране
 function march(dt) {
   Battle.tick(dt); sounds();
-  for (const e of Battle.news()) if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно отстроить за полцены') : T`Враг сжёг: ${what}. После боя можно отстроить за полцены`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
+  for (const e of Battle.news()) if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.raid) { plate(T`<b>Приступ ${e.raid} из ${e.of}</b><span>${troops_([...e.men].map(k => Battle.LETTER[k]))}</span>`); hudAt = ''; } else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно отстроить за полцены') : T`Враг сжёг: ${what}. После боя можно отстроить за полцены`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
   for (const e of Battle.engines.concat(Battle.trebs)) {
     e.d = e.x + e.y; e.mu = toU(e.x, e.y); e.mv = toV(e.x, e.y, e.z); e.u = e.mu; e.v = e.mv - 3;
     for (const m of e.crew) { m.u = toU(m.x, m.y); m.v = toV(m.x, m.y, m.z); m.d = m.x + m.y; }
@@ -265,7 +265,7 @@ precision highp float;uniform sampler2D cells,hgt,clean;in vec2 g,mp;in float up
 void main(){if(texelFetch(clean,ivec2(mp*35.2),0).r*255.>(up+3.)*8.+8.)discard;float h=texelFetch(hgt,ivec2(mp*35.2),0).r*255.;float hid=h>texelFetch(clean,ivec2(mp*35.2),0).r*255.+4.?.12:1.;float k=floor(texelFetch(cells,ivec2(clamp(g,vec2(0),vec2(${Castle.N - 1}.,${Castle.H - 1}.))),0).r*255.+.5);
 vec2 f=min(fract(g),1.-fract(g)),w=fwidth(g);float l=1.-min(smoothstep(w.x*.4,w.x*1.6,f.x),smoothstep(w.y*.4,w.y*1.6,f.y));
 vec4 c=vec4(1.,.97,.85,l*.26);if(k==1.)c=vec4(1.,.35,.2,max(l*.3,.10));if(k==2.)c=vec4(1.,.86,.4,max(l,.34));if(k==3.)c=vec4(.35,.68,.95,max(l,.55));if(k==4.)c=vec4(1.,.25,.15,max(l,.5));
-if(k==5.)discard;if(k==6.)c=vec4(.60,.98,.34,max(l*.8,.24));if(k<1.5||k>5.5)c.a*=hid;o=vec4(c.rgb,1)*c.a;}`;
+if(k==5.)discard;if(k==6.)c=vec4(.60,.98,.34,max(l*.8,.24));if(k==7.){float s=abs(fract((g.x+g.y)*2.)-.5)*2.,sw=fwidth(g.x+g.y)*2.;float q=smoothstep(.62-sw,.62+sw,s);c=mix(vec4(.16,.13,.11,.38),vec4(1.,.62,.36,.8),q);}if(k<1.5||k>5.5)c.a*=hid;o=vec4(c.rgb,1)*c.a;}`;
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -305,20 +305,20 @@ async function setupGL() {
     ghost: program(GHOST_VS, GHOST_FS), grid: program(GRID_VS, GRID_FS), sheet: program(GRID_VS, SHEET_FS), sheetTex: gl.createTexture(), fbo: gl.createFramebuffer(), tiles: new Map(), spare: {}, job: null, empty: gl.createVertexArray(), vao: gl.createVertexArray(), buf: gl.createBuffer() };
   const basePic = await bitmap(files.base);
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 5632) throw new Error('webgl2');
-  const [h, s, pi, pd, ki, kd, ri, rd, en, ba, tb, fo, fod, fa, fad, wo, wod, hi, hid, ya, yad, sw, bf] = await Promise.all(['height', 'soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry'].map(n => image(files[n])));
+  const [h, s, pi, pd, ki, kd, ri, rd, en, ba, tb, fo, fod, fa, fad, wo, wod, hi, hid, ya, yad, sw, bf, ml, mld, wl] = await Promise.all(['height', 'soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel'].map(n => image(files[n])));
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   g.hgt = texture(h, gl.NEAREST, true);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   g.men = texture(s, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  g.engines = texture(en, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.engSize = [en.naturalWidth, en.naturalHeight]; g.bal = texture(ba, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.balSize = [ba.naturalWidth, ba.naturalHeight]; g.treb = texture(tb, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.trebSize = [tb.naturalWidth, tb.naturalHeight]; g.sow = texture(sw, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.sowSize = [sw.naturalWidth, sw.naturalHeight]; g.belfry = texture(bf, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.belfrySize = [bf.naturalWidth, bf.naturalHeight];
-  g.img = [pi, ki, ri, fo, fa, wo, hi, ya].map(p => { const t = texture(p, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); return t; });
+  g.engines = texture(en, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.engSize = [en.naturalWidth, en.naturalHeight]; g.bal = texture(ba, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.balSize = [ba.naturalWidth, ba.naturalHeight]; g.treb = texture(tb, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.trebSize = [tb.naturalWidth, tb.naturalHeight]; g.sow = texture(sw, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.sowSize = [sw.naturalWidth, sw.naturalHeight]; g.belfry = texture(bf, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.belfrySize = [bf.naturalWidth, bf.naturalHeight]; g.wheel = texture(wl, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.wheelSize = [wl.naturalWidth, wl.naturalHeight];
+  g.img = [pi, ki, ri, fo, fa, wo, hi, ya, ml].map(p => { const t = texture(p, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); return t; });
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  g.info = [pd, kd, rd, fod, fad, wod, hid, yad].map(p => {
+  g.info = [pd, kd, rd, fod, fad, wod, hid, yad, mld].map(p => {
     const t = texture(p, gl.NEAREST, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, p); return t;
   });
-  g.size = [pi, ki, ri, fo, fa, wo, hi, ya].map(p => [p.naturalWidth, p.naturalHeight]);
+  g.size = [pi, ki, ri, fo, fa, wo, hi, ya, ml].map(p => [p.naturalWidth, p.naturalHeight]);
   g.top = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.top);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, Castle.S, Castle.SH);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -436,7 +436,7 @@ function mark(r, t) {
 // запасные картинки кусков лежат по размерам: крайние куски мелкого слоя вдвое уже остальных, и чужая картинка растянулась бы
 const pile = t => { const k = t.w + 'x' + t.h; return G.spare[k] || (G.spare[k] = []); }, retire = (t, tex) => { if (t.l < 2) pile(t).push(tex); else gl.deleteTexture(tex); };
 const drop = () => { if (G.job) { retire(G.job.t, G.job.out); G.job = null; } };
-const cellBox = c => { const i = c % Castle.N, j = Math.floor(c / Castle.N), x = Castle.X0 + (i + .5) * Castle.CELL, y = Castle.Y0 + (j + .5) * Castle.CELL, u = toU(x, y) * PX, v = toV(x, y, Castle.base(c)) * PX; return [u - 300, v - (Castle.cells[c] === 'w' ? 330 : 190), u + 300, v + 225]; };
+const cellBox = c => { const i = c % Castle.N, j = Math.floor(c / Castle.N), x = Castle.X0 + (i + .5) * Castle.CELL, y = Castle.Y0 + (j + .5) * Castle.CELL, u = toU(x, y) * PX, v = toV(x, y, Castle.base(c)) * PX; return [u - 300, v - ('w.'.includes(Castle.cells[c]) ? 330 : 190), u + 300, v + 225]; };
 let moats = [];
 const wetness = t => { t.wet = t.river || moats.some(r => r[0] < t.X + t.w * t.m && r[2] > t.X && r[1] < t.Y + t.h * t.m && r[3] > t.Y); };
 // cells: какие клетки изменились; без них перерисовывается вся площадка
@@ -539,6 +539,16 @@ function relief(x) {
     x.save(); x.translate(i * SQ + H, j * SQ + H); x.rotate(Math.atan2(v, u)); for (const [w, q] of [[13, 'rgba(42,32,22,.7)'], [6, '#ffe9b8']]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); for (const t of [-12, 10]) { x.moveTo(t - 8, -18); x.lineTo(t + 10, 0); x.lineTo(t - 8, 18); } x.stroke(); } x.restore();
   }); x.restore();
 }
+// голый камень, где ров не выкопать: россыпь серых плит, а пока выбирают место для рва, ещё и штриховка
+function stones(x, dig) {
+  const C = Castle, N = C.N; x.save(); x.lineWidth = 4;
+  C.cells.forEach((k, c) => {
+    if (!C.hard(c) || k !== '.' || C.plan.has(c)) return; const i = c % N * SQ, j = Math.floor(c / N) * SQ, r = n => { const v = Math.sin(c * 12.99 + n * 78.23) * 43758.55; return v - Math.floor(v); };
+    x.fillStyle = 'rgba(214,206,190,.30)'; x.fillRect(i, j, SQ, SQ);
+    if (dig) { x.save(); x.beginPath(); x.rect(i, j, SQ, SQ); x.clip(); x.fillStyle = 'rgba(40,30,24,.34)'; x.fillRect(i, j, SQ, SQ); x.strokeStyle = 'rgba(255,158,92,.85)'; x.lineWidth = 9; x.beginPath(); for (let t = SQ / 4; t < SQ * 2; t += SQ / 2) { x.moveTo(i + t, j); x.lineTo(i + t - SQ, j + SQ); } x.stroke(); x.restore(); return; }
+    x.fillStyle = '#b9b1a1'; x.strokeStyle = '#4b4438'; for (const [a, b, q] of [[.27, .28, 17], [.72, .36, 13], [.42, .74, 14], [.82, .80, 9]]) { const X = i + (a + (r(a) - .5) * .14) * SQ, Y = j + (b + (r(b) - .5) * .14) * SQ; x.beginPath(); for (let n = 0; n < 5; n++) { const w = n * 1.257 + r(a + b), R = q * (.8 + r(n + q) * .45); x.lineTo(X + Math.cos(w) * R, Y + Math.sin(w) * R); } x.closePath(); x.fill(); x.stroke(); }
+  }); x.restore();
+}
 function drawSheet() {
   const C = Castle, N = C.N, war = Battle.mode === 'battle', x = sheet.getContext('2d'), poor = C.cost() > C.gold, INK = '#2a2016', H = SQ / 2;
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, sheet.width, sheet.height); x.scale(FINE, FINE);
@@ -547,7 +557,7 @@ function drawSheet() {
   // полоса у края карты заштрихована: там строить нельзя
   C.cells.forEach((k, c) => { if (!C.rim(c)) return; const i = c % N * SQ, j = Math.floor(c / N) * SQ; x.save(); x.beginPath(); x.rect(i, j, SQ, SQ); x.clip(); x.fillStyle = 'rgba(70,22,10,.22)'; x.fillRect(i, j, SQ, SQ); x.strokeStyle = 'rgba(255,214,170,.42)'; x.lineWidth = 7; x.beginPath(); for (let t = SQ / 8; t < SQ; t += SQ / 4) { x.moveTo(i, j + t); x.lineTo(i + SQ, j + t); } x.stroke(); x.restore(); });
   C.cells.forEach((k, c) => { if (C.site(c)) return; const i = c % N * SQ, j = Math.floor(c / N) * SQ; x.fillStyle = 'rgba(24,20,12,.26)'; x.fillRect(i, j, SQ, SQ); x.strokeStyle = 'rgba(255,247,217,.24)'; x.strokeRect(i, j, SQ, SQ); if (green.has(c) && !Battle.topOf(c)) { x.fillStyle = 'rgba(150,240,80,.36)'; x.strokeStyle = 'rgba(200,255,120,.75)'; x.lineWidth = 3; x.fillRect(i + 3, j + 3, SQ - 6, SQ - 6); x.strokeRect(i + 4, j + 4, SQ - 8, SQ - 8); x.lineWidth = 2; } });
-  relief(x);
+  stones(x, 'mF'.includes(C.tool || '-')); relief(x);
   const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]], kind = (i, j) => { if (!C.inside(i, j)) return '.'; const p = C.plan.get(j * N + i); return p ? p.k : C.cells[j * N + i]; }, turn = c => { const p = C.plan.get(c); return p ? p.d : C.turn(c); };
   const join = (i, j, s) => { const k = kind(i, j); return 'wtKk'.includes(k) && k !== '.' || k === 'g' && (s % 2 === 0) === (turn(j * N + i) === 1); };
   const upright = () => x.transform(.71, -.71, -1.05, -1.05, 0, 0);       // чтобы знак на лежащей схеме смотрел на игрока
@@ -573,10 +583,10 @@ function drawSheet() {
       upright(); x.fillStyle = burnt ? '#8d8678' : '#f6ead0'; x.lineWidth = 5; if (k === 'C') { box(-36, 2, 32, 24); box(2, 2, 32, 24); box(-17, -26, 32, 24); } else for (const [a, b] of [[-22, 14], [18, 14], [-2, -18]]) { x.beginPath(); x.arc(a, b, 19, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.arc(a, b, 8, 0, 7); x.stroke(); } return;
     }
     if (C.YARD.includes(k)) {      // двор: дом по своей длине и знак, что это
-      const burnt = rubble(c), [hx, hy] = C.half(c, k, turn(c)).map(v => v / 4 * SQ); x.translate(hx - H, hy - H); x.fillStyle = burnt ? '#57493b' : { Z: '#8d7b6c', A: '#b3aa98', N: '#8f9bab', V: '#c3a25a', J: '#a5523c', O: '#a97b46' }[k];
+      const burnt = rubble(c), [hx, hy] = C.half(c, k, turn(c)).map(v => v / 4 * SQ); x.translate(hx - H, hy - H); x.fillStyle = burnt ? '#57493b' : { Z: '#8d7b6c', A: '#b3aa98', N: '#8f9bab', V: '#c3a25a', J: '#a5523c', O: '#a97b46', Ж: '#6f93ad' }[k];
       if (k === 'A') { x.beginPath(); x.arc(0, 0, 36, 0, 7); x.fill(); x.stroke(); x.fillStyle = burnt ? '#33291f' : '#3d7fb4'; x.beginPath(); x.arc(0, 0, 19, 0, 7); x.fill(); x.stroke(); return; }
       box(-hx + 7, -hy + 7, 2 * hx - 14, 2 * hy - 14); x.lineWidth = 4; x.beginPath(); if (hx > hy) { x.moveTo(-hx + 7, 0); x.lineTo(hx - 7, 0); } else { x.moveTo(0, -hy + 7); x.lineTo(0, hy - 7); } x.stroke();
-      upright(); x.lineCap = x.lineJoin = 'round'; const mark = () => { x.beginPath(); if (k === 'Z') { x.moveTo(-24, -12); x.lineTo(24, -12); x.moveTo(-6, -12); x.lineTo(-6, 14); x.moveTo(8, -12); x.lineTo(8, 14); x.moveTo(-18, 16); x.lineTo(20, 16); } else if (k === 'N') { x.moveTo(0, -26); x.lineTo(0, 24); x.moveTo(-16, -10); x.lineTo(16, -10); } else if (k === 'V') { x.moveTo(0, 24); x.lineTo(0, -24); for (const y of [-14, 0, 14]) { x.moveTo(-15, y - 9); x.lineTo(0, y); x.lineTo(15, y - 9); } } else if (k === 'J') { x.moveTo(-20, 22); x.lineTo(20, -24); x.moveTo(20, 22); x.lineTo(-20, -24); x.moveTo(-22, 8); x.lineTo(-8, 22); x.moveTo(22, 8); x.lineTo(8, 22); } else { x.moveTo(-15, 22); x.quadraticCurveTo(-26, -24, 0, -24); x.quadraticCurveTo(26, -24, 15, 22); } x.stroke(); };
+      upright(); x.lineCap = x.lineJoin = 'round'; const mark = () => { x.beginPath(); if (k === 'Z') { x.moveTo(-24, -12); x.lineTo(24, -12); x.moveTo(-6, -12); x.lineTo(-6, 14); x.moveTo(8, -12); x.lineTo(8, 14); x.moveTo(-18, 16); x.lineTo(20, 16); } else if (k === 'Ж') { x.arc(0, 0, 22, 0, 7); for (let a = 0; a < 3.1; a += 1.05) { x.moveTo(-28 * Math.cos(a), -28 * Math.sin(a)); x.lineTo(28 * Math.cos(a), 28 * Math.sin(a)); } } else if (k === 'N') { x.moveTo(0, -26); x.lineTo(0, 24); x.moveTo(-16, -10); x.lineTo(16, -10); } else if (k === 'V') { x.moveTo(0, 24); x.lineTo(0, -24); for (const y of [-14, 0, 14]) { x.moveTo(-15, y - 9); x.lineTo(0, y); x.lineTo(15, y - 9); } } else if (k === 'J') { x.moveTo(-20, 22); x.lineTo(20, -24); x.moveTo(20, 22); x.lineTo(-20, -24); x.moveTo(-22, 8); x.lineTo(-8, 22); x.moveTo(22, 8); x.lineTo(8, 22); } else { x.moveTo(-15, 22); x.quadraticCurveTo(-26, -24, 0, -24); x.quadraticCurveTo(26, -24, 15, 22); } x.stroke(); };
       for (const [w, q] of [[15, INK], [7, burnt ? '#a89c84' : '#fff3d2']]) { x.lineWidth = w; x.strokeStyle = q; mark(); } x.lineCap = 'butt'; x.lineJoin = 'miter'; if (C.mendPrice(c) && !C.plan.has(c)) { x.strokeStyle = '#d8691a'; x.lineWidth = 7; x.beginPath(); x.moveTo(-32, -30); x.lineTo(-14, -10); x.lineTo(-24, 8); x.lineTo(6, 34); x.stroke(); } return;
     }
     if (rubble(c)) { x.lineWidth = 3; for (let q = 0; q < 11; q++) { const a = q * 2.4, r = 8 + q * 3; x.fillStyle = q % 2 ? '#a89c84' : '#cfc3a6'; box(Math.cos(a) * r - 9, Math.sin(a) * r - 8, 13 + q % 3 * 4, 12 + q % 2 * 5); } return; }
@@ -621,7 +631,7 @@ function drawPlan() {
   const C = Castle, sx = 2 * cam.z / cssW, sy = 2 * cam.z / cssH;
   if (fading.length && version && !waitTiles && frameNo > fading.since + 2) fading = [];
   if (flat) {
-    fading = []; const key = version + '|' + C.gold + JSON.stringify([...C.plan]) + '|' + fitsNo + (spot ? spot.c : '') + order + Battle.gone.length + Battle.squads.map(q => q.team ? '' : q.cell + q.kind + (q === chosen)) + Battle.bridges.size + Battle.bows.map(b => b.n + '' + !!b.dead) + '/' + Battle.trebs.map(e => e.c + '' + !e.dead) + '/' + Battle.pots.map(p => p.n + '' + p.full) + Battle.mode + (Battle.mode === 'battle' ? [...Battle.bridges.values()].map(b => b.up > .5) + C.cells.map((k, c) => C.ruin(c) ? 2 : k === 'm' ? Math.ceil(C.filled(c) * 8) : C.opened(c) ? 3 : C.leafOut(c) ? 4 : C.mendPrice(c) ? 1 : 0).join('') : '');
+    fading = []; const key = version + (C.tool === 'm' ? 'm|' : '|') + C.gold + JSON.stringify([...C.plan]) + '|' + fitsNo + (spot ? spot.c : '') + order + Battle.gone.length + Battle.squads.map(q => q.team ? '' : q.cell + q.kind + (q === chosen)) + Battle.bridges.size + Battle.bows.map(b => b.n + '' + !!b.dead) + '/' + Battle.trebs.map(e => e.c + '' + !e.dead) + '/' + Battle.pots.map(p => p.n + '' + p.full) + Battle.mode + (Battle.mode === 'battle' ? [...Battle.bridges.values()].map(b => b.up > .5) + C.cells.map((k, c) => C.ruin(c) ? 2 : k === 'm' ? Math.ceil(C.filled(c) * 8) : C.opened(c) ? 3 : C.leafOut(c) ? 4 : C.mendPrice(c) ? 1 : 0).join('') : '');
     if (key !== G.sheetKey) { G.sheetKey = key; drawSheet(); loadSheet(); }
     gl.bindVertexArray(G.empty); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bind(1, G.hgt); bind(0, G.sheetTex);
     const T = G.sheet; gl.useProgram(T.p); gl.uniform4f(T.cam, cam.u, cam.v, sx, sy); gl.uniform1i(T.img, 0); gl.uniform1i(T.clean, 5); bind(5, G.clean); gl.bindVertexArray(G.gridVao); gl.drawArrays(gl.TRIANGLES, 0, G.gridN); return;
@@ -633,7 +643,7 @@ function drawPlan() {
     const key = version + C.tool + order + poor + fitsNo + '|' + JSON.stringify([...C.plan]);
     if (key !== G.plan) {
     G.plan = key; ghosts = C.parts(true);
-    const a = new Uint8Array(C.N * C.H), works = C.tool || order === 'x'; C.cells.forEach((k, i) => { a[i] = k === '.' ? works && !C.shut(i) && (C.tool && C.tool !== 'fix' ? C.tool === 'a' ? C.choppable(i) : C.fitsAt(i, C.tool) : !C.site(i, null)) ? 0 : 5 : works ? 1 : 5; }); for (const c of fits) if (!Battle.topOf(c)) a[c] = 6; C.plan.forEach((p, i) => { for (const q of p.pot === 3 ? [i, i + 1, i + C.N, i + C.N + 1] : [i]) a[q] = poor ? 4 : p.k === 'm' ? 3 : 2; });
+    const a = new Uint8Array(C.N * C.H), works = C.tool || order === 'x'; C.cells.forEach((k, i) => { a[i] = k === '.' ? works && !C.shut(i) && (C.tool && C.tool !== 'fix' ? C.tool === 'a' ? C.choppable(i) : C.fitsAt(i, C.tool) : !C.site(i, null)) ? 0 : 'mF'.includes(C.tool || '-') && C.hard(i) && !C.site(i, null) ? 7 : 5 : works ? 1 : 5; }); for (const c of fits) if (!Battle.topOf(c)) a[c] = 6; C.plan.forEach((p, i) => { for (const q of p.pot === 3 ? [i, i + 1, i + C.N, i + C.N + 1] : [i]) a[q] = poor ? 4 : p.k === 'm' ? 3 : 2; });
     bind(2, G.cells); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C.N, C.H, gl.RED, gl.UNSIGNED_BYTE, a);
     }
     bind(2, G.cells);
@@ -686,14 +696,17 @@ function drawMen(fade, list) {
 
 // машины и то, что несут на руках, рисуются в общем порядке с людьми
 const ROOF = 3;
+// колесо мельницы: стоит в реке и крутится, пока мельница цела. Полный круг за шесть секунд, лопатка сменяет лопатку, поэтому кадров всего восемь
+function millWheel() { const m = Castle.mill(); if (!m || m.x === undefined) return null; const z = Castle.RIVER; return { kind: 'wheel', dir: 0, pic: (m.s % 2 ? 0 : 8) + Math.floor(performance.now() / 1000 * 11) % 8, z, mu: toU(m.x, m.y), mv: toV(m.x, m.y, z), d: m.x + m.y }; }
 function things() {
   const hw = cssW / 2 / cam.z + 12, hh = cssH / 2 / cam.z + 12, out = Battle.engines.concat(flat ? [] : Battle.bows, flat ? [] : Battle.trebs).filter(e => Math.abs(e.mu - cam.u) < hw && Math.abs(e.mv - cam.v) < hh);
   for (const o of Battle.gear) if (o.h >= .6 && Math.abs(toU(o.x, o.y) - cam.u) < hw && Math.abs(toV(o.x, o.y, o.z) - cam.v) < hh) out.push({ o, d: o.x + o.y - 2.2 });
+  const w = flat ? null : millWheel(); if (w && Math.abs(w.mu - cam.u) < hw && Math.abs(w.mv - cam.v) < hh) out.push(w);
   if (!flat) for (const o of Battle.gaps.values()) { const x = Battle.cx(o.g), y = Battle.cy(o.g); if (o.logs > .02 && Math.abs(toU(x, y) - cam.u) < hw && Math.abs(toV(x, y, 0) - cam.v) < hh + 8) out.push({ gap: o, d: x + y - .6 }); } return out;
 }
 function thing(e, fade) { if (e.gap) { if (fade > .35) drawBars(fade, 6, e.gap); return; } if (e.o) { if (fade > .35) drawBars(fade, 5, e.o); return; } drawEngine(e, fade); if (e.stuck && !e.dead && fade > .35) drawBars(fade, 5, e); }
 function drawEngine(e, fade) {
-  const n = { ballista: 'bal', trebuchet: 'treb', sow: 'sow', belfry: 'belfry' }[e.kind] || 'eng', f = land[n][e.dir * { bal: 3, treb: 4, sow: 3, belfry: 5, eng: 10 }[n] + e.pic], T = G.eng, [w, h] = G[n + 'Size'], K = land[n + 'Px'] / (e.tall || 1); if (!f) return;
+  const n = { ballista: 'bal', trebuchet: 'treb', sow: 'sow', belfry: 'belfry', wheel: 'wheel' }[e.kind] || 'eng', f = n === 'wheel' ? Castle.WHEEL[e.pic] : land[n][e.dir * { bal: 3, treb: 4, sow: 3, belfry: 5, eng: 10 }[n] + e.pic], T = G.eng, [w, h] = G[n + 'Size'], K = (n === 'wheel' ? PX : land[n + 'Px']) / (e.tall || 1); if (!f) return;
   gl.useProgram(T.p); gl.bindVertexArray(G.empty); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D, n === 'eng' ? G.engines : G[n]);
   gl.uniform4f(T.cam, cam.u, cam.v, 2 * cam.z / cssW, 2 * cam.z / cssH); gl.uniform1i(T.img, 0); gl.uniform1i(T.hgt, 1); gl.uniform1f(T.fade, fade); gl.uniform2f(T.foot, e.z, e.mv);
   gl.uniform4f(T.box, e.mu - f[4] / K, e.mv - f[5] / K, f[2] / K, f[3] / K); gl.uniform4f(T.tex, f[0] / w, f[1] / h, f[2] / w, f[3] / h); quad();
@@ -1030,7 +1043,7 @@ function steer(dt) {
 
 // ---------------------------------------------------------------- панель стройки
 // карты: у каждой свой замок в памяти браузера. dir: папка с её картинками
-const MAPS = texts({ holm: { name: 'Холм у реки', dir: '', save: 'zamok-2' }, skala: { name: 'Скала', dir: 'skala/', save: 'zamok-2-skala' }, les: { name: 'Лес', dir: 'les/', save: 'zamok-2-les' } }), LAST = 'zamok-map';
+const MAPS = texts({ holm: { name: 'Холм у реки', about: 'Много места, враг с трёх сторон', dir: '', save: 'zamok-2' }, skala: { name: 'Скала', about: 'Замок на скале или под ней, два подъёма', dir: 'skala/', save: 'zamok-2-skala2', best: 'skala2' }, les: { name: 'Лес', about: 'Ровно, кругом лес, узкая река', dir: 'les/', save: 'zamok-2-les' } }), LAST = 'zamok-map';
 let map = 'holm'; const keep = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };      // памяти браузера может не быть
 // Замок хранится только на устройстве, в памяти браузера. at: время записи, по нему из двух записей берётся свежая
 let saved = false;                       // в этот запуск замок уже записан или прочитан
@@ -1042,8 +1055,8 @@ function saves(warm) { const own = parse(keep(MAPS[map].save)); return [own, war
 let wave = 1;                            // какая волна придёт следующей, после десятой они идут без конца
 const waveOf = s => s ? clamp(Math.round(s.wave) || 1, 1, 9999) + (s.held ? 1 : 0) : 1;      // held: прежняя игра кончалась десятой волной, она уже отбита
 // рекорд карты: сколько волн подряд отбито. Лежит отдельно от замка и переживает «Начать заново»
-const BEST = 'zamok-best', bests = () => parse(keep(BEST)) || {}, best = id => Math.max(Math.round(bests()[id]) || 0, waveOf(parse(keep(MAPS[id].save))) - 1);
-function record(id, n) { const was = Math.round(bests()[id]) || 0; if (n > was) try { localStorage.setItem(BEST, JSON.stringify({ ...bests(), [id]: n })); } catch (e) { /* памяти браузера нет */ } }
+const BEST = 'zamok-best', bests = () => parse(keep(BEST)) || {}, best = id => Math.max(Math.round(bests()[MAPS[id].best || id]) || 0, waveOf(parse(keep(MAPS[id].save))) - 1);
+function record(id_, n) { const id = MAPS[id_].best || id_, was = Math.round(bests()[id]) || 0; if (n > was) try { localStorage.setItem(BEST, JSON.stringify({ ...bests(), [id]: n })); } catch (e) { /* памяти браузера нет */ } }
 let fresh = false;                       // первая игра: сохранённого замка нет
 function recall(s) {
   s = saves(s).find(q => Castle.load(q)) || null; if (!s) Castle.reset();      // нет ни одной: начинаем с пустой земли
@@ -1055,7 +1068,7 @@ let asked = 0;
 function showPlan() {
   const C = Castle, sum = spot ? chosen ? 0 : Battle.fee(order) : C.cost(), n = spot ? spot.spots.length : [...C.plan.values()].filter(p => !Castle.SMALL.includes(p.k)).length;
   $('gold').textContent = C.gold; sides();
-  for (const b of $('tools').children) { b.setAttribute('aria-pressed', b.dataset.k === (C.tool || order)); const K = b.dataset.k, man = K in Battle.RULES.price; b.hidden = K !== 'x' && (man !== army || !man && (K === 'a' || C.HUTS.includes(K)) !== farm); if (man || C.KINDS[K]) { const now = man ? Battle.fee(K) : C.price(K), was = man ? Battle.RULES.price[K] : C.KINDS[K].price; b.lastChild.textContent = now; b.lastChild.classList.toggle('cheap', now < was); const no = man && Battle.barred(K); b.classList.toggle('locked', !!no); if (no) { b.lastChild.textContent = no === 'J' ? T('казарма') : T('конюшня'); b.lastChild.classList.remove('cheap'); } if (C.YARD.includes(K) && C.has(K)) b.hidden = true; } if (b.dataset.k === 'fill') { b.hidden = !army || !Battle.short() && !Battle.waiting().length; b.lastChild.textContent = T('всё за ') + Battle.short(); } if (K === 'king') { const c = Battle.crown; b.hidden = !army || !c.held && !c.out; b.firstChild.nextSibling.textContent = c.held ? T('Выкуп') : T('Король'); b.lastChild.textContent = c.held || T`через ${c.out}`; b.classList.toggle('locked', !c.held); } if (b.dataset.k === 'fix') { b.hidden = army || !C.damaged().length && !C.cells.some((k, c) => C.mended(c)); b.lastChild.textContent = C.damaged().length ? T('всё за ') + C.mendAll() : T('готово'); } if (b.dataset.k === 'K') { if (C.has('K') && C.damaged().length) b.hidden = true; b.disabled = C.has('K'); b.lastChild.textContent = C.has('K') ? T('стоит') : T('бесплатно'); } }
+  for (const b of $('tools').children) { b.setAttribute('aria-pressed', b.dataset.k === (C.tool || order)); const K = b.dataset.k, man = K in Battle.RULES.price; b.hidden = K !== 'x' && (man !== army || !man && (K === 'a' || C.HUTS.includes(K)) !== farm); if (man || C.KINDS[K]) { const now = man ? Battle.fee(K) : C.price(K), was = man ? Battle.RULES.price[K] : C.KINDS[K].price; b.lastChild.innerHTML = now < was ? `<s>${was}</s> ${now}` : now; b.lastChild.classList.toggle('cheap', now < was); const no = man && Battle.barred(K); b.classList.toggle('locked', !!no); if (no) { b.lastChild.textContent = no === 'J' ? T('казарма') : T('конюшня'); b.lastChild.classList.remove('cheap'); } if (C.YARD.includes(K) && C.has(K)) b.hidden = true; } if (b.dataset.k === 'fill') { b.hidden = !army || !Battle.short() && !Battle.waiting().length; b.lastChild.textContent = T('всё за ') + Battle.short(); } if (K === 'king') { const c = Battle.crown; b.hidden = !army || !c.held && !c.out; b.firstChild.nextSibling.textContent = c.held ? T('Выкуп') : T('Король'); b.lastChild.textContent = c.held || T`через ${c.out}`; b.classList.toggle('locked', !c.held); } if (b.dataset.k === 'fix') { b.hidden = army || !C.damaged().length && !C.cells.some((k, c) => C.mended(c)); b.lastChild.textContent = C.damaged().length ? T('всё за ') + C.mendAll() : T('готово'); } if (b.dataset.k === 'K') { if (C.has('K') && C.damaged().length) b.hidden = true; b.disabled = C.has('K'); b.lastChild.textContent = C.has('K') ? T('стоит') : T('бесплатно'); } }
   const lack = sum - C.gold, ask = $('ask');
   ask.hidden = !n; if (!n) { hold = null; return; }
   asked = performance.now(); ask.classList.toggle('busy', !!stroke);
@@ -1198,17 +1211,23 @@ function ransom() {
   const c = Battle.crown; if (!c.held) { note(T`Король погиб. Наследник приедет через ${c.out} ${word(c.out, 'волну', 'волны', 'волн')}`, 4000); return; }
   const why = Battle.ransom(); note(why || T('Король свободен и снова в замке'), 4000); if (!why) store(); refit(); showPlan();
 }
+// почему такая цена: что её снижает или снизило бы; у хозяйства, сколько оно приносит
+function dear(k) {
+  const by = Castle.saver(k), y = Castle.YIELD[k]; if (k in Battle.RULES.price) { const p = Math.round((1 - Castle.food()) * 100); return p ? T`. Поля удешевляют войско на ${p}%` : T('. Дорого: три поля и мельница удешевят войско на 40%'); }
+  if (y) return T`. Сейчас это ${Math.round(Battle.harvest(wave) * y)} золота за победу`;
+  return by === 'C' ? Castle.farms('C') ? T('. Каменоломня удешевляет это на 40%') : T('. Дорого: с каменоломней на 40% дешевле') : by === 'L' ? Castle.farms('L') ? T('. Лесорубка удешевляет это на 40%') : T('. Дорого: с лесорубкой на 40% дешевле') : '';
+}
 function choose(k) {
   chosen = null;
   if (k === 'king') { order = null; ransom(); return; }
   if (k === 'fill') { order = null; refit(); const n = Battle.refill(); store(); showPlan(); const need = Battle.waiting(), miss = need.length ? ' ' + (need.length > 1 ? T('Рыцарям нужна казарма, коннице конюшня') : need[0] === 'J' ? T('Рыцарям нужна казарма') : T('Коннице нужна конюшня')) + '.' : ''; note(!n && need.length && !Battle.short() ? miss.trim() : (n ? T`Пришло ${n} ${word(n, 'солдат', 'солдата', 'солдат')}.${Battle.short() ? T(' На остальных не хватает золота') : need.length ? '' : T(' Отряды снова полные')}` : T('На пополнение не хватает золота')) + miss, 4000); return; }
   if (k in Battle.RULES.price && Battle.barred(k)) { order = Castle.tool = null; refit(); showPlan(); note(Battle.barred(k) === 'J' ? T('Рыцарям нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»'), 5000); return; }
-  if (k === 'x' || k in Battle.RULES.price) { Castle.tool = null; order = order === k ? null : k; refit(); showPlan(); if (order) note(k === 'x' && army ? T('Нажмите на отряд: он уйдёт, золото вернётся. До боя его можно вернуть вместе с опытом, нажав на то же место') : TELL[k], 6000); else hideNote(); return; }
+  if (k === 'x' || k in Battle.RULES.price) { Castle.tool = null; order = order === k ? null : k; refit(); showPlan(); if (order) note(k === 'x' && army ? T('Нажмите на отряд: он уйдёт, золото вернётся. До боя его можно вернуть вместе с опытом, нажав на то же место') : TELL[k] + (k in Battle.RULES.price ? dear(k) : ''), 6000); else hideNote(); return; }
   order = null; refit();
   Castle.tool = Castle.tool === k ? null : k;
   if (Castle.tool === 'fix') { repair(); return; }
   showPlan();
-  if (Castle.tool) note(Castle.KINDS[k].hint + (Castle.KINDS[k].line ? matchMedia('(pointer:coarse)').matches ? T('. Карту двигайте двумя пальцами') : T('. Карту двигайте правой кнопкой мыши') : ''), 6000); else hideNote();
+  if (Castle.tool) note(Castle.KINDS[k].hint + dear(k) + (Castle.KINDS[k].line ? matchMedia('(pointer:coarse)').matches ? T('. Карту двигайте двумя пальцами') : T('. Карту двигайте правой кнопкой мыши') : ''), 6000); else hideNote();
 }
 // одно нажатие чинит всё, на что хватает золота; если чинить нечего или не на что, следующее нажатие по починенному отменяет починку
 function repair() {
@@ -1237,6 +1256,8 @@ function startBattle() {
 }
 function backToCastle() { hideNote(); $('wave').hidden = true; chosen = null; const won = Battle.result === 'win'; const again = Battle.mode === 'battle'; if (again) Battle.fought++; Battle.wave = wave; const back = Battle.peace(), cut = again && won ? Castle.cut : []; Castle.felledNow = []; for (const c of burnt) back.push(c); for (const c of cut) back.push(c); burnt.clear(); if (back.length) rebuilt([...new Set(back)]); if (again) store(); refit(); document.body.classList.remove('war'); $('over').hidden = $('taking').hidden = true; hudAt = ''; showPlan(); if (cut.length && !Castle.damaged().length) note(T('Лесорубка расчистила место у леса: там теперь можно строить'), 5000); if (won && Castle.damaged().length) note(T('Оранжевым отмечено повреждённое. Без починки оно рухнет раньше, а по засыпанному рву враг пройдёт'), 7000); }
 const burnt = new Set();                  // хозяйство, сгоревшее в этом бою
+// доход целого хозяйства после победы
+const gains = s => s.income ? '\n' + T`Хозяйство принесло: ${s.income} золота.` + '\n' : '\n' + T('Целого хозяйства нет, дохода от него тоже.') + '\n';
 // что взяли на поле после победы
 const loot = s => s.loot ? T` Добыча: ${s.loot}, ${[s.tools ? `${s.tools} ${word(s.tools, 'машина', 'машины', 'машин')}` : '', s.mail ? T`доспехи с ${s.mail} ${word(s.mail, 'рыцаря', 'рыцарей', 'рыцарей')}` : ''].filter(Boolean).join(T(' и '))}.` : '';
 let beaten = 0;                           // только что отбитая волна
@@ -1247,19 +1268,19 @@ function hud() {
   if (Battle.result === 'win' && !paid) { paid = true; beaten = wave++; record(map, beaten); store(); }
   if (!Battle.result) paid = false;
   const a = Battle.count(0), b = Battle.count(1), e = Battle.stand, stage = Battle.capture > .02 ? T('Враг снимает флаг') : e.inside ? T('Бой в башне с флагом') : e.now && !e.entry ? T('Враг ломает дверь башни') : e.now ? T('Дверь башни выбита') : '', c = Math.round((Battle.capture > .02 ? Battle.capture : e.entry ? 0 : e.door) * 100), key = a + '|' + b + '|' + c + stage + Battle.result; if (key === hudAt && !Battle.result) return; hudAt = key;
-  $('ours').textContent = a; $('theirs').textContent = b; $('taking').hidden = !stage || !!Battle.result; $('taking').lastChild.textContent = stage; $('taking').firstChild.style.transform = `scaleX(${c / 100})`;
+  $('ours').textContent = a; $('theirs').textContent = b; { const r = Battle.raid, k = r.n + '/' + r.of; if (k !== $('raids').title) { $('raids').title = k; $('raids').hidden = r.of < 2; $('raids').setAttribute('aria-label', T`Приступ ${r.n} из ${r.of}`); $('raids').innerHTML = Array.from({ length: r.of }, (_, i) => `<i class="${i + 1 < r.n ? 'past' : i + 1 === r.n ? 'now' : ''}"></i>`).join(''); } } $('taking').hidden = !stage || !!Battle.result; $('taking').lastChild.textContent = stage; $('taking').firstChild.style.transform = `scaleX(${c / 100})`;
   if (Battle.result && Battle.since > 1.6 && $('over').hidden && $('sure').hidden) {
     const won = Battle.result === 'win', all = Battle.men.filter(m => !m.team).length;
     const ten = won && beaten === Battle.WAVES.length, lost = Battle.debt;
     const rise = Battle.raised, up = won ? [rise[1] ? T`Бывалыми стали отрядов: ${rise[1]}.` : '', rise[2] ? T`Ветеранами стали отрядов: ${rise[2]}.` : ''].filter(Boolean).join(' ') : '';
     $('verdict').textContent = ten ? T('Замок выстоял десять волн!') : won ? T`Волна ${beaten} отбита` : T('Враг захватил башню с флагом');
-    $('story').textContent = T`Уцелело ваших солдат: ${a} из ${all}. ` + (won ? T`Награда: ${Battle.spoils.reward} золота.${loot(Battle.spoils)} ${Castle.damaged().length ? T`${hurtList()} Работы стоят ${Castle.mendAll()}.` : T('Замок цел.')}${Battle.healed ? T` Лазарет поднял на ноги: ${Battle.healed}.` : ''}${lost ? T` Пополнить отряды стоит ${lost}.` : ''}${up ? ` ${up}` : ''}${ten ? T(' Враг не отступится: дальше волны идут без конца, каждая сильнее прежней.') : ''}${Battle.fate === 'dead' ? T(' Король погиб: награда вдвое меньше, две следующие волны пройдут без него.') : Battle.crown.held ? T` Король в плену, за него просят ${Battle.crown.held} золота.` : ''}` : T`Перестройте замок и повторите волну ${wave}: стены, золото и отряды вернутся.`);
+    $('story').textContent = T`Уцелело ваших солдат: ${a} из ${all}. ` + (won ? T`Награда: ${Battle.spoils.reward} золота.${gains(Battle.spoils) + loot(Battle.spoils).trim()} ${Castle.damaged().length ? T`${hurtList()} Работы стоят ${Castle.mendAll()}.` : T('Замок цел.')}${Battle.healed ? T` Лазарет поднял на ноги: ${Battle.healed}.` : ''}${lost ? T` Пополнить отряды стоит ${lost}.` : ''}${up ? ` ${up}` : ''}${ten ? T(' Враг не отступится: дальше волны идут без конца, каждая сильнее прежней.') : ''}${Battle.fate === 'dead' ? T(' Король погиб: награда вдвое меньше, две следующие волны пройдут без него.') : Battle.crown.held ? T` Король в плену, за него просят ${Battle.crown.held} золота.` : ''}` : T`Перестройте замок и повторите волну ${wave}: стены, золото и отряды вернутся.`);
     $('retry').textContent = won ? T('Вернуться в замок') : T('Перестроить замок'); $('restart').hidden = won; $('ransom').hidden = !won || !Battle.crown.held || Castle.gold < Battle.crown.held; $('ransom').textContent = T`Выкупить короля за ${Battle.crown.held}`; $('over').hidden = false;
   }
 }
 // новая игра: пустая карта или простой замок с войском на те же деньги; lose: у игрока уже есть замок, он пропадёт
 const simple = () => {
-  const q = Castle.SIMPLE, turns = Array(144).fill(0); for (const c in q.turns) turns[c] = q.turns[c];
+  const S = Castle.SIMPLE, q = { ...S, cells: [...S.cells].map((k, c) => k === 'm' && Castle.hard(Castle.old12(c)) ? '.' : k).join('') }, turns = Array(144).fill(0); for (const c in q.turns) turns[c] = q.turns[c];
   const price = q.big.length * Castle.KINDS.b.price + [...q.cells].reduce((s, k) => s + (k === 'K' ? 0 : Castle.KINDS[k] ? Castle.KINDS[k].price : 0), 0) + q.squads.reduce((s, [k]) => s + Battle.RULES.price[k], 0);
   return { price, save: gold => ({ v: 1, gold: gold - price, cells: q.cells, turns: turns.join(''), pots: [...q.cells].map((_, c) => q.big.includes(c) ? 2 : 0).join('') }), squads: q.squads.map(([k, c]) => [Battle.KINDS.indexOf(k), Castle.old12(c)]) };
 };
@@ -1272,17 +1293,17 @@ function startOver(withCastle) {
 // ---- волны: кто придёт следующим
 const force = () => { const w = Battle.army(wave), out = {}; for (const c of w.men) { const k = Battle.LETTER[c]; out[k] = (out[k] || 0) + Battle.RULES.men; } for (const k of w.engines) out[k] = (out[k] || 0) + 1; return Object.entries(out); };
 // кто идёт: видно только мгновение в начале атаки, потом плашка сама гаснет
-function showWave() {
-  const e = $('wave'); e.innerHTML = T`<b>Волна ${wave}</b><span>${force().map(([k]) => badge(1, GLYPH[k])).join('')}</span>`;
-  e.hidden = false; e.onanimationend = () => { e.hidden = true; };
-}
+const troops_ = l => { const n = {}; for (const k of l) n[k] = (n[k] || 0) + 1; return Object.entries(n).map(([k]) => badge(1, GLYPH[k])).join(''); };
+function plate(html) { const e = $('wave'); e.innerHTML = html; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.onanimationend = () => { e.hidden = true; }; }
+function showWave() { const n = Battle.raid.of; plate(T`<b>Волна ${wave}</b><span>${force().map(([k]) => badge(1, GLYPH[k])).join('')}</span>` + (n > 1 ? `<small>${T`Приступов подряд: ${n}`}</small>` : '')); }
 const hurtList = () => { const all = Castle.damaged(), m = all.filter(c => Castle.cells[c] === 'm').length, b = all.filter(c => Castle.pot(c) === 4), w = all.length - m - b.filter(c => Castle.mendPrice(c) === Castle.BOW_FIX).length; return (b.length ? T`Сломано больших арбалетов: ${b.length}. ` : '') + (w ? T`Повреждено построек: ${w}. ` : '') + (m ? T`Засыпано участков рва: ${m}.` : ''); };
+const icon = k => k === 'Ж' ? 'icon-mill' : 'icon-' + k;
 const labels = [];                       // подписи кнопок, меняются вместе с языком
 function panel() {
   const troops = ['archer', 'xbow', 'sword', 'spear', 'knight', 'horse', 'heavy'].map(k => [k, { price: Battle.RULES.price[k] }]);
   for (const [k, q] of [...Object.entries(Castle.KINDS), ['fix', { price: '' }], ...troops, ['fill', { price: '' }], ['king', { price: '' }], ['x', { price: '' }]]) {
     const b = document.createElement('button'), im = new Image(), t = document.createElement('span'), p = document.createElement('small');
-    b.type = 'button'; b.dataset.k = k; b.id = 'tool-' + k; im.src = files['icon-' + k] ? URL.createObjectURL(files['icon-' + k]) : k === 'fix' ? HAMMER : k === 'a' ? AXE : k === 'fill' ? PLUS : CROSS; im.alt = ''; im.draggable = false; p.textContent = q.price; const label = () => { t.textContent = { heavy: T('Тяжёлая'), fix: T('Починить'), fill: T('Пополнить'), x: T('Убрать') }[k] || (Castle.KINDS[k] || { name: NAME[k] }).name; if (k === 'x') p.textContent = T('вернуть'); }; label(); labels.push(label); b.append(im, t, p);
+    b.type = 'button'; b.dataset.k = k; b.id = 'tool-' + k; im.src = files[icon(k)] ? URL.createObjectURL(files[icon(k)]) : k === 'fix' ? HAMMER : k === 'a' ? AXE : k === 'fill' ? PLUS : CROSS; im.alt = ''; im.draggable = false; p.textContent = q.price; const label = () => { t.textContent = { heavy: T('Тяжёлая'), fix: T('Починить'), fill: T('Пополнить'), x: T('Убрать') }[k] || (Castle.KINDS[k] || { name: NAME[k] }).name; if (k === 'x') p.textContent = T('вернуть'); }; label(); labels.push(label); b.append(im, t, p);
     b.onclick = () => choose(k); $('tools').append(b);
   }
   // палец, поставивший постройку, не должен тут же нажать на появившуюся под ним кнопку
@@ -1362,17 +1383,12 @@ let away = true, land0 = null;           // away: на экране выбор �
 const get = async (n, dir = '') => { files[n] = await blob(dir + n + '.webp'); progress(1); };
 // выбор карты. Ответ: какую выбрали
 function choice() {
-  const box = $('maps'), last = keep(LAST); box.textContent = ''; $('load').classList.add('pick'); $('msg').textContent = '';
-  return new Promise(done => { const draw = () => { box.textContent = '';
-    for (const [id, M] of Object.entries(MAPS)) {
-      const s = parse(keep(M.save)), built = s && /[^.]/.test(s.cells || ''), b = document.createElement('div'); b.classList.toggle('last', built && (last || 'holm') === id);
-      b.innerHTML = `<picture><source media="(max-aspect-ratio:1/1)" srcset="map-${id}-wide.webp"><img src="map-${id}.webp" alt="" draggable="false"></picture><b>${M.name}</b><p><button type="button" id="map-${id}">${built ? T('Продолжить') : T('Начать')}</button>${built ? T`<button type="button" id="anew-${id}">Начать заново</button>` : ''}</p>`;
-      const go = anew => { $('load').classList.remove('pick'); $('msg').textContent = T('Загружаю карту…'); done({ id, anew }); }, [play, anew] = b.querySelectorAll('button'); play.onclick = b.firstChild.onclick = () => go(false);
-      // «Начать заново» спрашивает ещё раз прямо на карточке: замок этой карты пропадёт, остальные целы
-      if (anew) anew.onclick = () => { b.lastChild.innerHTML = T('<em>Замок на этой карте пропадёт</em><button type="button" class="yes">Да, заново</button><button type="button">Отмена</button>'); const [yes, no] = b.lastChild.querySelectorAll('button'); yes.onclick = () => go(true); no.onclick = () => b.lastChild.replaceChildren(play, anew); };
-      box.append(b);
-    }
-  }; draw(); $('lang').onclick = () => { setLang(LANG === 'ru' ? 'en' : 'ru'); labels.forEach(f => f()); draw(); }; });
+  $('load').classList.add('pick'); $('msg').textContent = '';
+  const places = () => Object.entries(MAPS).map(([id, M]) => { const s = parse(keep(M.save)), built = s && /[^.]/.test(s.cells || ''); return { id, name: M.name, about: M.about, wave: built ? waveOf(s) : 0, best: best(id) }; });
+  return new Promise(ok => {
+    const menu = mapMenu({ places, T, done: r => { $('load').classList.remove('pick'); $('msg').textContent = T('Загружаю карту…'); ok(r); } });
+    $('lang').onclick = () => { setLang(LANG === 'ru' ? 'en' : 'ru'); labels.forEach(f => f()); menu.draw(); };
+  });
 }
 // загрузить карту id и поставить на неё её замок
 async function enter(id, castle) {
@@ -1403,7 +1419,7 @@ async function travel() {
 }
 async function start(state) {
   given = state; try {
-    resize(); const first = ['soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', ...Object.keys(Castle.KINDS).filter(k => k !== 'a').concat(Battle.KINDS).map(k => 'icon-' + k)];
+    resize(); const first = ['soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel', ...Object.keys(Castle.KINDS).filter(k => k !== 'a').concat(Battle.KINDS).map(icon)];
     total = first.length + 3; common = Promise.all([blob('ground.json').then(b => b.text()).then(t => { land0 = JSON.parse(t); progress(1); }), ...first.map(n => get(n))]); common.catch(() => {});
     // обновление на ходу возвращает на ту же карту, адрес с #skala открывает её сразу
     const told = state && (state.map || state.castle && 'holm') || location.hash.slice(1), { id, anew } = MAPS[told] ? { id: told } : await choice(); if (anew) forget(id);
