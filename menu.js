@@ -3,8 +3,8 @@
    places() даёт [{ id, name, about, wave, best }], wave пусто, если игра на карте не начата. done({ id, anew }) вызывается один раз. */
 const LANDS = {
   // w, h: середина карты в точках; bleed: запас слева, сверху, справа, снизу; top, end: полоса с местами; места: x, верх крепости, низ таблички, ширина
-  tall: { img: 'menu-land-v.webp', w: 390, h: 844, bleed: [122, 40, 122, 40], top: 122, end: 646, at: { holm: [245, 146, 311, 140], skala: [292, 334, 502, 136], les: [286, 505, 643, 130] } },
-  wide: { img: 'menu-land-h.webp', w: 844, h: 390, bleed: [80, 140, 80, 130], top: 62, end: 306, at: { holm: [296, 70, 235, 140], skala: [476, 143, 303, 140], les: [640, 106, 244, 130] } },
+  tall: { img: 'menu-land-v.webp', w: 390, h: 844, bleed: [122, 40, 122, 40], top: 122, end: 646, at: { holm: [245, 146, 311, 140], skala: [292, 334, 502, 136], les: [286, 505, 643, 130], ozera: [78, 134, 250, 122], ostrov: [76, 350, 464, 126], reka: [110, 543, 650, 122] } },
+  wide: { img: 'menu-land-h.webp', w: 844, h: 390, bleed: [80, 140, 80, 130], top: 62, end: 306, at: { holm: [296, 70, 235, 140], skala: [476, 143, 303, 140], les: [640, 106, 244, 130], ozera: [112, 64, 176, 122], ostrov: [112, 210, 306, 122], reka: [768, 150, 286, 122] } },
 };
 const landBox = (() => {
   const load = document.getElementById('load'), el = document.createElement('div'), img = new Image(); el.id = 'land'; img.alt = ''; img.draggable = false; img.decoding = 'async'; img.onload = () => img.classList.add('on'); el.append(img); load.prepend(el);

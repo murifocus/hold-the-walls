@@ -3,8 +3,11 @@
 window.SAFE = { t: 0, b: 0 };
 // картинки лежат по многу в одном файле. Просят одну: качаются сразу все файлы той же карты
 const unpack = (() => {
-  const held = new Map(), group = p => p.replace(/-\d+\.pack$/, ''), all = [...new Set(Object.values(PACKS).map(q => q[0]))];
+  const held = new Map(), early = new Set(), group = p => p.replace(/-\d+\.pack$/, ''), all = [...new Set(Object.values(PACKS).map(q => q[0]))];
+  // самый первый запуск: карта скачана ещё без запаса, кладём её туда, когда он готов
+  const sw = navigator.serviceWorker; if (sw && !sw.controller) sw.addEventListener('controllerchange', () => { for (const p of early) fetch(p).then(r => r.blob()).catch(() => {}); early.clear(); }, { once: true });
   const open = p => {
+    if (sw && !sw.controller) early.add(p);
     let h = held.get(p);
     if (!h || h.bad) {
       h = { left: new Set(Object.keys(PACKS).filter(n => PACKS[n][0] === p)) };
