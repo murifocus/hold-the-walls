@@ -6,10 +6,10 @@ const FILES = {
 "alegreya-sc-cyrillic-700-normal.woff2": "7666c74aee453c73",
 "alegreya-sc-latin-700-normal.woff2": "fc22e393105e3a03",
 "app.js": "f912c41a39e4861c",
-"battle.js": "191dec0f4310878d",
+"battle.js": "16125546a48062d7",
 "blur.js": "75b8609dd78420c3",
-"castle.js": "075dc16f40680bfb",
-"game.js": "67af28414332a74a",
+"castle.js": "74f1dc0cf9bf994f",
+"game.js": "5a6c630c007046ab",
 "holm-00.pack": "123e8e71ebe3a948",
 "holm-01.pack": "037e0f22c38bd384",
 "holm-02.pack": "e2776933884c4670",
@@ -43,7 +43,7 @@ const FILES = {
 "skala-00.pack": "02f2c55602451919",
 "skala-01.pack": "64fc403050dfeb36",
 "skala-02.pack": "44308475e483dade",
-"texts.js": "d0aca897d686fcde"
+"texts.js": "ed291398bcb6574f"
 };
 const CACHE = 'hold-the-walls', ROOT = new URL('./', self.location).href, key = p => ROOT + p + '?' + FILES[p];
 const hex = b => [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');

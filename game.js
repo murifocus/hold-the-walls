@@ -1261,7 +1261,7 @@ function gains(s) {
   if (q.C || q.L) out.push(q.C && q.L ? T`Привезли камня ${q.C}, дерева ${q.L}.` : q.C ? T`Привезли камня ${q.C}.` : T`Привезли дерева ${q.L}.`);
   if (Battle.sold + f.sold) out.push(T`Излишки продали за ${Battle.sold + f.sold}.`);
   const why = f.lack ? T`Еды не хватило на ${f.lack} ${word(f.lack, 'отряд', 'отряда', 'отрядов')}: доплата ${f.pay}. Ещё ${f.fields} ${word(f.fields, 'поле', 'поля', 'полей')}, и платить не придётся.` : hint(stone, q.C, F.stone, n => T`Своего камня на починку мало: ещё одна каменоломня сбережёт ${n} золота.`) || hint(wood, q.L, F.wood, n => T`Своего дерева на починку мало: ещё одна лесорубка сбережёт ${n} золота.`);
-  if (why) out.push(why); return out.length ? '\n' + out.join(' ') + '\n' : '\n';
+  if (why) out.push(why); const b = Battle.prize; if (b) out.push(b.gold ? T`Бонус за три победы: ${b.gold} золота. Следующий будет ${b.next}.` : T`До бонуса в ${b.next} золота ещё ${b.left} ${word(b.left, 'победа', 'победы', 'побед')}.`); return out.length ? '\n' + out.join(' ') + '\n' : '\n';
 }
 // что взяли на поле после победы
 const loot = s => s.loot ? T` Добыча: ${s.loot}, ${[s.tools ? `${s.tools} ${word(s.tools, 'машина', 'машины', 'машин')}` : '', s.mail ? T`доспехи с ${s.mail} ${word(s.mail, 'рыцаря', 'рыцарей', 'рыцарей')}` : ''].filter(Boolean).join(T(' и '))}.` : '';
