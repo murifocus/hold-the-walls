@@ -336,6 +336,8 @@ const EN = {
   "План": "Plan",
   "Контуры солдат сквозь стены": "Soldier outlines through walls",
   "Контуры": "Outlines",
+  "Осадная башня": "Siege tower",
+  "Навес": "Mining shelter",
   "Ваши ": "Yours ",
   "Остановить бой": "Stop battle",
   "Враг захватывает башню": "The enemy is taking the keep",

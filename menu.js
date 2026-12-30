@@ -7,12 +7,15 @@ const LANDS = {
   wide: { img: 'menu-land-h.webp', w: 844, h: 390, bleed: [80, 140, 80, 130], top: 62, end: 306, at: { holm: [296, 70, 235, 140], skala: [476, 143, 303, 140], les: [640, 106, 244, 130], ozera: [112, 64, 176, 122], ostrov: [112, 210, 306, 122], reka: [768, 150, 286, 122] } },
 };
 const landBox = (() => {
-  const load = document.getElementById('load'), el = document.createElement('div'), img = new Image(); el.id = 'land'; img.alt = ''; img.draggable = false; img.decoding = 'async'; img.onload = () => img.classList.add('on'); el.append(img); load.prepend(el);
+  const load = document.getElementById('load'), el = document.createElement('div'), img = new Image(); el.id = 'land'; img.alt = ''; img.draggable = false; img.decoding = 'async'; img.onload = () => img.classList.add('on'); el.append(img);
+  // крупные картинки (-big) только для компьютера: есть мышь и большой экран. Телефон и планшет берут прежние
+  const roomy = matchMedia('(hover: hover) and (pointer: fine)').matches && Math.min(screen.width, screen.height) >= 700; load.classList.toggle('big', roomy);
+  img.onerror = () => { if (img.src.includes('-big.')) img.src = LANDS[now].img; };   /* без интернета крупной может не быть, берём обычную */ load.prepend(el);
   const board = document.createElement('div'); board.id = 'board'; board.className = 'idle'; load.append(board);
   let now = null, s = 1, ox = 0, oy = 0; const after = new Set();
   function fit() {
     const W = load.clientWidth, H = load.clientHeight; if (!W || !H) return; const kind = W > H * 1.05 ? 'wide' : 'tall', L = LANDS[kind], [bl, bt, br, bb] = L.bleed, clamp = (a, x, b) => Math.max(a, Math.min(b, x));
-    load.classList.toggle('wide', kind === 'wide'); if (now !== kind) { now = kind; el.style.backgroundImage = load.style.backgroundImage = `url(${BLUR[kind]})`; img.classList.remove('on'); img.src = L.img; if (img.complete && img.naturalWidth) img.classList.add('on'); }
+    load.classList.toggle('wide', kind === 'wide'); if (now !== kind) { now = kind; el.style.backgroundImage = load.style.backgroundImage = `url(${BLUR[kind]})`; img.classList.remove('on'); img.src = roomy && kind === 'wide' ? L.img.replace('.webp', '-big.webp') : L.img; if (img.complete && img.naturalWidth) img.classList.add('on'); }
     const t = kind === 'tall' ? clamp(.8, Math.min(W / 390, H / 760), 1.8) : clamp(.8, Math.min(W / 844, H / 390), 1.7), p = kind === 'tall' ? clamp(.82, Math.min(W / 390, H / 700), 1.5) : clamp(.72, Math.min(W / 844, H / 380), 1.5);
     load.style.setProperty('--t', t); load.style.setProperty('--p', p);
     // места должны стоять между названием и доской; доска спрятана, но своё место занимает всегда

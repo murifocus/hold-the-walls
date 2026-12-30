@@ -18,8 +18,8 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#141c12;color:#f3ead6;font:600 15px/1.35 "Alegreya Sans","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
-#view:active{cursor:grabbing}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default;outline:none}
+#view.drag{cursor:grabbing}
 #marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .mark{position:absolute;left:0;top:0;width:36px;height:43px;margin:-47px 0 0 -18px;will-change:transform}
 .goal{position:absolute;left:0;top:0;width:30px;height:41px;margin:-38px 0 0 -6px;will-change:transform}.goal svg{display:block;width:100%;height:100%}
@@ -61,6 +61,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #top svg{flex:none}#scheme svg,#xray svg{width:26px;height:26px}
 #xray[aria-pressed=true] .no{display:none}#xray[aria-pressed=false]{color:#a99c82}
 #scheme[aria-pressed=true]{background:#c78a22;color:#1b1206}
+.big:not(.flat) .mark:not(.sel) svg{transform:scale(.72);transform-origin:50% 100%}
 .flat .mark svg{transform:scale(.68);transform-origin:50% 100%}
 .flat.war .mark svg{transform:scale(.55)}
 .war #war{display:flex}.war #panel,.war #purse,.war #fight,.war .side{display:none}
@@ -149,6 +150,9 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 .site b{display:block;font:700 calc(18px*var(--k))/calc(19px*var(--k)) Alg,Georgia,serif}
 .site[aria-pressed=true] span{background-image:url(menu-tagon.webp)}
 .site:active span,#board button:active{filter:brightness(.84)}
+#load.big header::before{background-image:url(menu-land-title-big.webp),url(menu-title.webp)}
+#load.big .site span{background-image:url(menu-land-tag-big.webp),url(menu-tag.webp)}
+#load.big .site[aria-pressed=true] span{background-image:url(menu-land-tagon-big.webp),url(menu-tagon.webp)}
 #board{position:absolute;z-index:2;left:50%;bottom:calc(max(env(safe-area-inset-bottom),14px) + 8px);transform:translateX(-50%);box-sizing:border-box;width:calc(366px*var(--p));min-height:calc(154px*var(--p));padding:calc(10px*var(--p)) calc(14px*var(--p)) calc(9px*var(--p));display:flex;flex-direction:column;background:url(menu-panv.webp) 50%/101.500% 103.500%;box-shadow:0 5px 12px rgba(10,7,3,.65);text-shadow:0 1px 1px #000,0 0 3px rgba(0,0,0,.75)}
 #board.idle{visibility:hidden}
 #board b{display:block;padding:0 calc(6px*var(--p));font:700 calc(27px*var(--p))/calc(30px*var(--p)) Alg,Georgia,serif;color:#f4ecd8}
@@ -206,6 +210,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 <script src="texts.js"></script>
 <script src="castle.js"></script>
 <script src="battle.js"></script>
+<script src="sound.js"></script>
 <script src="blur.js"></script>
 <script src="menu.js"></script>
 <script src="packs.js"></script>

@@ -24,7 +24,7 @@ function limit() {
   // карту можно увести из-под боковых меню, чтобы строить у самого края
   cam.u = clamp(cam.u, hw - edge.l / cam.z, MAPW - hw + edge.r / cam.z); cam.v = clamp(cam.v, hh, MAPH - hh);
 }
-let quality = 1;
+let quality = 1, big = false;
 // телефон лежит горизонтально: меню по бокам, карта между ними
 const edge = { l: 0, r: 0, wide: false };
 function sides() {
@@ -42,6 +42,8 @@ function resize() {
   view.width = Math.round(cssW * dpr); view.height = Math.round(cssH * dpr);
   minZ = Math.max(cssW / MAPW, cssH / MAPH);
   maxZ = Math.max(minZ * 3.4, 50 / (window.devicePixelRatio || 1));
+  // компьютер и планшет: даже когда видна вся карта, солдат крупнее, чем на телефоне вблизи. Человечков там не прячем
+  big = minZ >= 7 && Math.min(cssW, cssH) >= 560; document.body.classList.toggle('big', big);
   if (first) cam.z = minZ * 1.7; sides();
   if (first || w0 === cssW && h0 === cssH) { limit(); return; }
   const o = held0, same = o && o.u === cam.u && o.v === cam.v && o.z === cam.z, want = same ? o.want : { u: cam.u, v: cam.v, z: cam.z };
@@ -80,16 +82,30 @@ function sunlit(x, y) {
 const dark = (x, y, z) => (z > groundZ(x, y) + 1 || sunlit(x, y)) && Castle.shade(x, y, z);
 // ---------------------------------------------------------------- звук: чем ближе камера, тем громче бой
 const ear = () => [cssW / 2 / cam.z, .3 + .7 * Math.min(1, Math.max(0, Math.log(cam.z / minZ) / Math.log(4)))];
-const LOUD = typeof Sound !== 'undefined';   // звук отложен: sound.js не подключён, кнопки нет
+const LOUD = typeof Sound !== 'undefined';   // без sound.js игра идёт молча, кнопки нет
+const TROOPS = LOUD && true;                   // звук при выборе отряда и приказе. Убрать только его: false вместо true
+let humAt = 0, met = false;                    // met: в этом бою враг уже дошёл до обороны
 function sounds() {
-  const list = Battle.heard(); if (!LOUD || !Sound.on || Battle.mode !== 'battle') return; const [R, near] = ear();
+  const list = Battle.heard(); if (!LOUD || !Sound.on) return;
+  if (Battle.mode !== 'battle') { if (Math.abs(clock - humAt) > .25) { humAt = clock; Sound.hum('~crowd', 0); Sound.hum('~clash', 0); Sound.hum('~birds', .07); } return; }      // мирное время: тихие птицы
+  const [R, near] = ear();
+  if (!met && list.some(l => l[0] === 'sword' || l[0] === 'shield' || l[0] === 'bow')) { met = true; Sound.play('call', .5, .4); }      // приступ начался
+  if (Math.abs(clock - humAt) > .25) { humAt = clock; roar(R, near); }
   for (const [k, x, y, vol] of list) { const u = toU(x, y) - cam.u, v = toV(x, y, groundZ(x, y)) - cam.v; Sound.play(k === 'crack' && vol > 1 ? 'stone' : k, Math.hypot(u, v) / R, u / R, near, Math.min(1, vol)); }      // выбитые ворота грохочут, как камень
+}
+// гул боя: голоса войска и далёкая рубка. Издали слышен целиком, вблизи тем громче, чем ближе рубка к середине экрана
+function roar(R, near) {
+  let crowd = 0, clash = 0; if (!Battle.result) for (const m of Battle.men) {
+    if (m.dead || m.hide > 0) continue; const fights = m.foe && m.act > 0; if (!m.team && !fights) continue;
+    const u = toU(m.x, m.y) - cam.u, v = toV(m.x, m.y, 0) - cam.v, k = 1 / (1 + (u * u + v * v) / (R * R) * .5); crowd += k * (fights ? 2 : 1); if (fights) clash += k;
+  }
+  Sound.hum('~birds', 0); Sound.hum('~crowd', .34 * Math.sqrt(Math.min(1, crowd / 90)) * (.65 + .35 * near)); Sound.hum('~clash', .34 * Math.sqrt(Math.min(1, clash / 26)) * (.6 + .4 * near));
 }
 function setSound(on) { Sound.turn(on); $('sound').setAttribute('aria-pressed', on); }
 // шаг боя и места солдат на экране
 function march(dt) {
   Battle.tick(dt); sounds();
-  for (const e of Battle.news()) if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.raid) { plate(T`<b>Приступ ${e.raid} из ${e.of}</b><span>${troops_([...e.men].map(k => Battle.LETTER[k]))}</span>`); hudAt = ''; } else if (e.boats) note(T('Часть пехоты плывёт на лодках. Она высадится на песчаном берегу'), 4500); else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно построить заново') : T`Враг сжёг: ${what}. После боя можно построить заново`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
+  for (const e of Battle.news()) if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.raid) { if (LOUD) Sound.play('call', .5, .4); plate(T`<b>Приступ ${e.raid} из ${e.of}</b><span>${troops_([...e.men].map(k => Battle.LETTER[k]))}</span>`); hudAt = ''; } else if (e.boats) note(T('Часть пехоты плывёт на лодках. Она высадится на песчаном берегу'), 4500); else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно построить заново') : T`Враг сжёг: ${what}. После боя можно построить заново`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
   for (const e of Battle.engines.concat(Battle.trebs)) {
     e.d = e.x + e.y; e.mu = toU(e.x, e.y); e.mv = toV(e.x, e.y, e.z); e.u = e.mu; e.v = e.mv - 3;
     for (const m of e.crew) { m.u = toU(m.x, m.y); m.v = toV(m.x, m.y, m.z); m.d = m.x + m.y; }
@@ -287,7 +303,7 @@ function texture(src, filter, format) {
 }
 const files = {};                       // скачанные картинки, по имени
 let G = null;                           // всё, что живёт на видеокарте
-const inst = new Float32Array(600 * 12);
+const inst = new Float32Array(900 * 12);
 const bars = new Float32Array(1100 * 36);
 const target = (w, h, one) => {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, one ? gl.R8 : gl.RGBA8, w, h);
@@ -625,6 +641,8 @@ function drawSheet() {
 // контуры солдат сквозь стены: выбор игрока помнит браузер
 let xray = true; try { xray = localStorage.getItem('zamok-xray') !== '0'; } catch (e) { /* без памяти браузера контуры включены */ }
 function setXray(on) { xray = on; $('xray').setAttribute('aria-pressed', on); try { localStorage.setItem('zamok-xray', on ? '1' : '0'); } catch (e) { /* выбор проживёт до закрытия страницы */ } }
+// значки стоят вместо человечков, а не рядом с ними
+const instead = () => marksOn && !(big && !flat);
 function setFlat(on) { flat = on; document.body.classList.toggle('flat', on); $('scheme').setAttribute('aria-pressed', on); if (G) G.sheetKey = ''; showPlan(); }
 // сетка и примерка
 let ghosts = [], fading = [];                       // уже оплачено, но куски карты ещё перерисовываются
@@ -674,7 +692,7 @@ function drawMen(fade, list) {
   if (!ghost) drawn = 0;
   if (fade <= .01 || !list.length) return;
   for (const m of list) if (!(m.hide > 0) && Math.abs(m.u - cam.u) < hw && Math.abs(m.v - cam.v) < hh) near.push(m);
-  near.sort((a, b) => (b.dead ? 1 : 0) - (a.dead ? 1 : 0) || b.d - a.d); near.length = Math.min(near.length, 600); const many = near.length; if (!ghost) drawn = many;
+  near.sort((a, b) => (b.dead ? 1 : 0) - (a.dead ? 1 : 0) || b.d - a.d); if (near.length > 900) near.splice(0, near.length - 900); const many = near.length; if (!ghost) drawn = many;
   let o = 0;
   for (const m of near) {
     inst[o] = m.u; inst[o + 1] = m.v; inst[o + 2] = m.z; inst[o + 3] = ghost ? 3 : m.dead || m.prop ? 0 : m.team === 0 ? 1 : 2; const f = m.frame, A = land.men, place = 1 + A[f * 6 + 4] / 2 + A[f * 6 + 5] * 1024; inst[o + 4] = m.team === 1 && f > 863 && (f < 992 || f > 1007) ? -place : place; inst[o + 5] = m.size; inst[o + 6] = m.tone + (chosen && m.q === chosen && !m.dead ? 10 : 0); inst[o + 7] = m.lit;
@@ -846,9 +864,11 @@ const GLYPH = {
   catapult: '<path d="M9 33h26M13 33l9-9 7 9M20 31l12-19"/><circle cx="33" cy="12" r="3.500" fill="#fff4d8" stroke="none"/><circle cx="14" cy="38" r="2.600"/><circle cx="30" cy="38" r="2.600"/>',
   ballista: '<path d="M8 24q14-17 28 0L22 32z"/><path d="M22 42V9m-4 5 4-5 4 5"/>',
   trebuchet: '<path d="M12 40l10-18 10 18M9 32l23-20"/><path d="M7 28h7v8H7z" fill="#fff4d8" stroke="none"/><circle cx="34" cy="11" r="3.300" fill="#fff4d8" stroke="none"/>',
+  belfry: '<path d="M14 40V13h16v27z" fill="#fff4d8" stroke-width="1.500"/><path d="M14 13V8h4v3h2.500V8h3v3H26V8h4v5" fill="#fff4d8" stroke-width="1.500"/><path d="M14 22h16M14 31h16M30 14l7 6" stroke="#2a1a08" stroke-width="2"/><circle cx="16" cy="42" r="2.600"/><circle cx="28" cy="42" r="2.600"/>',
+  sow: '<path d="M7 25l15-13 15 13" stroke-width="3.200"/><path d="M11 25v11M33 25v11"/><path d="M17 37l8-9M22 25.500q4 0 6 5" stroke-width="2.200"/>',
   spear: '<path d="M22 19v23"/><path d="M22 7l5 8-5 6-5-6z" fill="#fff4d8" stroke-width="1"/>'
 };
-const NAME = texts({ archer: 'Лучники', sword: 'Мечники', spear: 'Копейщики', horse: 'Конница', xbow: 'Арбалетчики', knight: 'Рыцари', heavy: 'Тяжёлая конница', ram: 'Таран', catapult: 'Катапульта', ballista: 'Большой арбалет', trebuchet: 'Требушет', king: 'Король' });
+const NAME = texts({ archer: 'Лучники', sword: 'Мечники', spear: 'Копейщики', horse: 'Конница', xbow: 'Арбалетчики', knight: 'Рыцари', heavy: 'Тяжёлая конница', ram: 'Таран', catapult: 'Катапульта', ballista: 'Большой арбалет', trebuchet: 'Требушет', belfry: 'Осадная башня', sow: 'Навес', king: 'Король' });
 const signs = () => [...Battle.squads, ...Battle.engines];
 const marked = new Map();                // отряд -> его значок
 function syncMarks() {
@@ -911,7 +931,7 @@ function drawMarks(show) {
   if (on !== marksOn) { marks.style.display = on ? '' : 'none'; marksOn = on; }
   if (!on) return;
   syncMarks(); const seen = show > .98 ? '1' : show.toFixed(2); if (marks.style.opacity !== seen) marks.style.opacity = seen; const squads = signs().filter(q => q.left);
-  for (const q of squads) { q.sx = (q.u - cam.u) * cam.z + cssW / 2; q.sy = (q.v - cam.v) * cam.z + cssH / 2; q.px = q.py = 0; }
+  for (const q of squads) { q.sx = (q.u - cam.u) * cam.z + cssW / 2; q.sy = (q.v - (big && !flat ? 2.2 : 0) - cam.v) * cam.z + cssH / 2; q.px = q.py = 0; }
   // соседние значки мягко раздвигаются, чтобы не закрывать друг друга
   for (let i = 0; i < squads.length; i++) for (let j = i + 1; j < squads.length; j++) {
     const a = squads[i], c = squads[j], dx = c.sx + c.ox - a.sx - a.ox, dy = c.sy + c.oy - a.sy - a.oy, ax = 38 - Math.abs(dx), ay = 44 - Math.abs(dy);
@@ -966,9 +986,13 @@ const foeAt = (x, y) => { let q = null, best = Math.max(28, cam.z * 1.6); for (c
 let grab = null;                        // свой отряд, на который опустился палец: пока палец поднимали, отряд мог уйти
 const engineAt = (x, y) => Battle.engines.find(e => !e.dead && Math.hypot((e.mu - cam.u) * cam.z + cssW / 2 - x, (e.mv - 1.6 - cam.v) * cam.z + cssH / 2 - y) < Math.max(26, 3.2 * cam.z));
 function fly(q) { flight = { q, t: 0, u: cam.u, v: cam.v, z: cam.z, to: minZ * 2.3 }; glide = { x: 0, y: 0 }; }
+// мышью часто нажимают на ходу: короткое нажатие с небольшим сдвигом это нажатие, а не сдвиг карты. ms: короче скольких миллисекунд, far: ближе скольких точек, slack: на столько можно сдвинуть при любом нажатии
+const CLICK = { ms: 300, far: 30, slack: 10 }; let press = null;
+const hand = on => view.classList.toggle('drag', on);      // рука видна, только пока карту тянут
 view.addEventListener('pointerdown', e => {
+  press = e.pointerType === 'mouse' && !touch.size ? { t: e.timeStamp, x: e.clientX, y: e.clientY, u: cam.u, v: cam.v, far: 0 } : null;
   view.setPointerCapture(e.pointerId); touch.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
-  glide = { x: 0, y: 0 }; flight = null; if (touch.size === 1) { moved = 0; grab = null; if (Battle.mode === 'battle' && !chosen) { const q = markAt(e.clientX, e.clientY); grab = q ? q.team ? null : q : marksOn && !flat ? null : manAt(e.clientX, e.clientY, 44); } } else { moved = 99; if (stroke) { Castle.restore(stroke.base); stroke = null; showPlan(); } } hideNote();
+  glide = { x: 0, y: 0 }; flight = null; if (touch.size === 1) { moved = 0; grab = null; if (Battle.mode === 'battle' && !chosen) { const q = markAt(e.clientX, e.clientY); grab = q ? q.team ? null : q : instead() && !flat ? null : manAt(e.clientX, e.clientY, 44); } } else { moved = 99; if (stroke) { Castle.restore(stroke.base); stroke = null; showPlan(); } } hideNote();
   // одним пальцем по холму ведём полосу, двумя (или мимо холма, или правой кнопкой мыши) двигаем карту
   if (touch.size === 1 && !e.button && Castle.tool && Castle.tool !== 'fix' && Castle.KINDS[Castle.tool].line) { const [i, j] = cellAt(e.clientX, e.clientY); if (Castle.inside(i, j) && (Castle.tool === 'a' ? Castle.choppable(j * Castle.N + i) : Castle.tool === 'h' ? Castle.cells[j * Castle.N + i] === 'w' : 'ue'.includes(Castle.tool) ? typeof Castle.whim(j * Castle.N + i, Castle.tool) !== 'string' : !Castle.site(j * Castle.N + i))) stroke = { i, j, base: new Map(Castle.plan), at: '' }; }
 });
@@ -976,12 +1000,13 @@ view.addEventListener('pointermove', e => {
   const p = touch.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   // нажатие это или сдвиг карты, решает расстояние от места нажатия: дрожь мыши и пальца не накапливается
-  if (touch.size === 1) moved = Math.max(moved, Math.hypot(e.clientX - p.x0, e.clientY - p.y0) / (e.pointerType === 'mouse' ? 8 : 12) * 9);
+  const gone = Math.hypot(e.clientX - p.x0, e.clientY - p.y0); if (press) press.far = Math.max(press.far, gone);
+  if (touch.size === 1) moved = Math.max(moved, gone / (e.pointerType === 'mouse' ? CLICK.slack : 12) * 9);
   if (touch.size === 1 && stroke) {
     const [a, b] = cellAt(e.clientX, e.clientY), i = clamp(a, 0, Castle.N - 1), j = clamp(b, 0, Castle.H - 1);
     if (moved >= 9 && stroke.at !== i + ',' + j) { stroke.at = i + ',' + j; const [a, b] = stroke.was || [stroke.i, stroke.j]; stroke.was = [i, j]; if (Castle.tool === 'a' ? Castle.chop(a, b, i, j) : Castle.line(stroke.base, stroke.i, stroke.j, i, j)) hideNote(); else note(T('Дальше не хватает золота. Сначала уберите что-нибудь'), 3500); showPlan(); }
   } else if (touch.size === 1) {
-    if (moved < 9) { p.x = e.clientX; p.y = e.clientY; return; } pan(dx, dy);
+    if (moved < 9) { p.x = e.clientX; p.y = e.clientY; return; } if (press) hand(true); pan(dx, dy);
     const dt = Math.max(4, e.timeStamp - lastMove), w = Math.min(1, dt / 40);
     glide.x += (dx / dt * 1000 - glide.x) * w; glide.y += (dy / dt * 1000 - glide.y) * w; lastMove = e.timeStamp;
   } else if (touch.size === 2) {
@@ -993,23 +1018,24 @@ view.addEventListener('pointermove', e => {
   p.x = e.clientX; p.y = e.clientY;
 });
 const lift = e => {
-  if (!touch.delete(e.pointerId)) return;
+  if (!touch.delete(e.pointerId)) return; hand(false); let X = e.clientX, Y = e.clientY;
+  if (press && !stroke && !touch.size && e.type === 'pointerup' && moved >= 9 && e.timeStamp - press.t < CLICK.ms && press.far < CLICK.far) { cam.u = press.u; cam.v = press.v; limit(); glide = { x: 0, y: 0 }; moved = 0; X = press.x; Y = press.y; }
   if (stroke) { const { base, at } = stroke; stroke = null; if (moved >= 9) { if (e.type === 'pointercancel' && at) Castle.restore(base); showPlan(); return; } }
   if (touch.size || e.type === 'pointercancel') { glide = { x: 0, y: 0 }; return; }
   if (e.timeStamp - lastMove > 70 || moved > 98 && moved < 100) glide = { x: 0, y: 0 };
-  if (moved < 9 && !Castle.tool && e.type === 'pointerup' && (!e.button || e.button === 2) && tapField(e.clientX, e.clientY, e.pointerType === 'mouse', e.button === 2 || e.ctrlKey && e.pointerType === 'mouse')) { lastTap.t = 0; return; }
+  if (moved < 9 && !Castle.tool && e.type === 'pointerup' && (!e.button || e.button === 2) && tapField(X, Y, e.pointerType === 'mouse', e.button === 2 || e.ctrlKey && e.pointerType === 'mouse')) { lastTap.t = 0; return; }
   if (moved < 9 && Castle.tool && e.type === 'pointerup' && !e.button) {
-    const [i, j] = Castle.tool === 'fix' || 'pbd'.includes(Castle.tool) ? pickCell(e.clientX, e.clientY) : cellAt(e.clientX, e.clientY), q = markAt(e.clientX, e.clientY); if (q && q.team) { fly(q); return; }
+    const [i, j] = Castle.tool === 'fix' || 'pbd'.includes(Castle.tool) ? pickCell(X, Y) : cellAt(X, Y), q = markAt(X, Y); if (q && q.team) { fly(q); return; }
     if (Castle.tool === 'fix' && Castle.inside(i, j) && Castle.undoMend(j * Castle.N + i)) { const c = [j * Castle.N + i]; Battle.survey(); rebuilt(c); note(told(Battle.resettle(c)) || T('Починка отменена, золото вернулось'), 3500); store(); showPlan(); return; }
     const why = Castle.tap(i, j); if (why) note(why, 3000); showPlan(); return;
   }
   if (moved < 9 && !e.button) {
-    const q = markAt(e.clientX, e.clientY); if (q) { fly(q); return; }
-    if (e.pointerType !== 'mouse' && e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 34) {
-      const near = cam.z > maxZ * .8, px = e.clientX - cssW / 2, py = e.clientY - cssH / 2;
+    const q = markAt(X, Y); if (q) { fly(q); return; }
+    if (e.pointerType !== 'mouse' && e.timeStamp - lastTap.t < 320 && Math.hypot(X - lastTap.x, Y - lastTap.y) < 34) {
+      const near = cam.z > maxZ * .8, px = X - cssW / 2, py = Y - cssH / 2;
       flight = { t: 0, u: cam.u, v: cam.v, z: cam.z, to: near ? minZ * 1.7 : Math.min(maxZ, cam.z * 1.9), pu: cam.u + px / cam.z, pv: cam.v + py / cam.z, px, py };
       lastTap.t = 0;
-    } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    } else lastTap = { t: e.timeStamp, x: X, y: Y };
   }
 };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(n, lift);
@@ -1045,7 +1071,7 @@ function steer(dt) {
 
 // ---------------------------------------------------------------- панель стройки
 // карты: у каждой свой замок в памяти браузера. dir: папка с её картинками
-const MAPS = texts({ holm: { name: 'Холм у реки', about: 'Много места, враг с трёх сторон', dir: '', save: 'zamok-2' }, skala: { name: 'Скала', about: 'Замок на скале или под ней, два подъёма', dir: 'skala/', save: 'zamok-2-skala2', best: 'skala2' }, les: { name: 'Лес', about: 'Ровно, кругом лес, узкая река', dir: 'les/', save: 'zamok-2-les' }, ostrov: { name: 'Остров', about: 'Кругом вода, мост, броды и лодки', dir: 'ostrov/', save: 'zamok-2-ostrov' }, ozera: { name: 'Озёра', about: 'Озёра и скалы, стены между ними', dir: 'ozera/', save: 'zamok-2-ozera' }, reka: { name: 'Река', about: 'Извилистая река, мосты и броды', dir: 'reka/', save: 'zamok-2-reka' } }), LAST = 'zamok-map';
+const MAPS = texts({ holm: { name: 'Холм у реки', about: 'Много места, враг с трёх сторон', dir: '', save: 'zamok-2' }, skala: { name: 'Скала', about: 'Замок на скале или под ней, два подъёма', dir: 'skala/', save: 'zamok-2-skala2', best: 'skala2' }, les: { name: 'Лес', about: 'Ровно, кругом лес, узкая река', dir: 'les/', save: 'zamok-2-les' }, ostrov: { name: 'Остров', about: 'Кругом вода, мост, броды и лодки', dir: 'ostrov/', save: 'zamok-2-ostrov2', best: 'ostrov2' }, ozera: { name: 'Озёра', about: 'Озёра и скалы, стены между ними', dir: 'ozera/', save: 'zamok-2-ozera2', best: 'ozera2' }, reka: { name: 'Река', about: 'Извилистая река, мосты и броды', dir: 'reka/', save: 'zamok-2-reka2', best: 'reka2' } }), LAST = 'zamok-map';
 let map = 'holm'; const keep = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };      // памяти браузера может не быть
 // Замок хранится только на устройстве, в памяти браузера. at: время записи, по нему из двух записей берётся свежая
 let saved = false;                       // в этот запуск замок уже записан или прочитан
@@ -1111,6 +1137,7 @@ function free() {
 let fitsKey = '';
 function refresh() { if (!chosen || Battle.mode !== 'battle' || Battle.clock - fitsAt < 1) return; fitsAt = Battle.clock; const f = free(); const now = f.join() + '|' + [...tight]; if (now !== fitsKey) { fitsKey = now; fits = f; fitsNo++; } }
 function select(q) {
+  if (TROOPS && q && q !== chosen) Sound.play(Battle.rides(q.kind) ? 'trot' : 'gear');
   chosen = q; pickedAt = performance.now(); if (q) { order = null; Castle.tool = null; } refit(); showPlan();
   if (q && q.royal) note(Battle.mode === 'battle' ? T('Король. В круге никто не бежит и новички дерутся как ветераны. Нажмите, куда идти') : T('Король. В круге никто не бежит и новички дерутся как ветераны. Нажмите, где ему стоять'), 6000);
   else if (q) note(Battle.mode === 'battle' ? T`${NAME[q.kind]}, ${q.men.filter(m => !m.dead).length}: нажмите врага или новое место` : T`${NAME[q.kind]}, ${SKILL[q.rank].toLowerCase()}, ${q.men.filter(m => !m.dead).length} из ${Battle.RULES.men}. ` + (T('Нажмите, куда идти отряду')), 5000); else hideNote();
@@ -1130,7 +1157,7 @@ function trail() {
   if (ping) pin(ping, (ping.u - cam.u) * cam.z + cssW / 2, (ping.v - cam.v) * cam.z + cssH / 2);
 }
 // ответ на приказ: отказ крестиком и словами, а если на стене мало места, сколько поднимется сейчас
-function obey(x, y, r) { if (typeof r === 'string') return refuse(x, y, r); select(null); spark(x, y); if (r) note(r.up ? T`Наверх поместятся ${r.up}, остальные ждут у лестницы и встанут на место погибших` : T('Наверху всё занято. Отряд ждёт у лестницы и встанет на место погибших'), 5000); return true; }
+function obey(x, y, r) { if (typeof r === 'string') return refuse(x, y, r); if (TROOPS) Sound.play('aye'); select(null); spark(x, y); if (r) note(r.up ? T`Наверх поместятся ${r.up}, остальные ждут у лестницы и встанут на место погибших` : T('Наверху всё занято. Отряд ждёт у лестницы и встанет на место погибших'), 5000); return true; }
 const cellNum = ([i, j]) => Castle.inside(i, j) ? j * Castle.N + i : -1;
 // выбранный отряд идёт в клетку c
 function goTo(x, y, c) {
@@ -1147,7 +1174,7 @@ function command(x, y, mouse, right) {
   if (signsOn) {
     let d = 1e9; for (const q of signs()) if (q.left && q.sx !== undefined) { const a = Math.abs(x - q.sx - q.ox), b = Math.abs(y - (q.sy + q.oy - 26)), far = q.team && !wall, L = Math.hypot(a, b) + (q === chosen ? 6 : 0); if (a <= (far ? 27 : mouse ? 18 : 21) && b <= (far ? 31 : mouse ? 23 : 26) && L < d) { d = L; own = foe = eng = null; badge = true; if (q.engine) eng = q; else if (q.team) foe = q; else own = q; } }
   }
-  if (!badge && (!signsOn || flat)) {
+  if (!badge && (!signsOn || flat || big)) {
     const [a, da] = closest(x, y, false, Math.max(mouse ? 13 : 20, cam.z * (mouse ? .7 : .9))), [b, db] = closest(x, y, true, Math.max(mouse ? 18 : 28, cam.z * 1.6)); own = a; eng = engineAt(x, y) || null; if (eng && Battle.topOf(cellNum(cellAt(x, y)))) eng = null;
     if (b && (!a || a === chosen || db < da) && !wall) { foe = b; own = null; }
     if (own && eng && own === chosen) own = null;
@@ -1160,8 +1187,8 @@ function command(x, y, mouse, right) {
   }
   if (own) return own === chosen ? refuse(x, y, T('Этот отряд уже здесь')) : goTo(x, y, wall ? c : own.cell);
   if ((foe || eng) && !war) return refuse(x, y, T('До боя врага не достать. Выберите место у замка'));
-  if (foe) { const r = Battle.send(chosen, foe); if (typeof r === 'string') return refuse(x, y, r); const far = r && r.aim; select(null); spark(x, y); note(far ? T('Стрелки остаются на месте и бьют по этому отряду, как только достанут') : T`Отряд пошёл на врага: ${NAME[foe.kind].toLowerCase()}`, 3000); return true; }
-  if (eng) { const r = Battle.send(chosen, eng); if (typeof r === 'string') return refuse(x, y, r); select(null); spark(x, y); note(T('Отряд пошёл ломать: ') + NAME[eng.kind].toLowerCase(), 3000); return true; }
+  if (foe) { const r = Battle.send(chosen, foe); if (typeof r === 'string') return refuse(x, y, r); if (TROOPS) Sound.play('aye'); const far = r && r.aim; select(null); spark(x, y); note(far ? T('Стрелки остаются на месте и бьют по этому отряду, как только достанут') : T`Отряд пошёл на врага: ${NAME[foe.kind].toLowerCase()}`, 3000); return true; }
+  if (eng) { const r = Battle.send(chosen, eng); if (typeof r === 'string') return refuse(x, y, r); if (TROOPS) Sound.play('aye'); select(null); spark(x, y); note(T('Отряд пошёл ломать: ') + NAME[eng.kind].toLowerCase(), 3000); return true; }
   return goTo(x, y, c);
 }
 function tapField(x, y, mouse, right) {   // true: нажатие обработано
@@ -1169,12 +1196,12 @@ function tapField(x, y, mouse, right) {   // true: нажатие обработ
   if (order === 'x') { if (right) return true; const q = markAt(x, y); if (q && q.team) fly(q); else remove(x, y); return true; }
   if (chosen) return command(x, y, mouse, right);
   const war = Battle.mode === 'battle'; if (right) return troop() ? true : refuse(x, y, T('Сначала выберите отряд левой кнопкой'));
-  const sign = markAt(x, y), own = flagAt(x, y) || (sign && !sign.team) && sign || (flat && war ? manAt(x, y, 26) : flat && !order ? squadAt(x, y) : marksOn ? null : manAt(x, y, order ? 17 : 44)) || grab;
+  const sign = markAt(x, y), own = flagAt(x, y) || (sign && !sign.team) && sign || (flat && war ? manAt(x, y, 26) : flat && !order ? squadAt(x, y) : instead() ? null : manAt(x, y, order ? 17 : 44)) || grab;
   const who = troop(), c = cellNum(pickCell(x, y)), lack = who ? Battle.fee(who) - Castle.gold : 0;
   // зелёное место на стене, башне или воротах принимает новый отряд, даже если рядом стоят солдаты или висит значок
   if (who && lack <= 0 && c >= 0 && !(sign && sign.engine) && (Battle.topOf(c) > 1 || Castle.cells[c] === 's') && !Battle.preview(c, who).why) { hideNote(); spot = { ...Battle.preview(c, who), c }; showPlan(); return true; }
   if (own) { select(own); return true; }
-  const eng = sign ? sign.engine && sign : marksOn && !(flat && war) ? null : engineAt(x, y);
+  const eng = sign ? sign.engine && sign : instead() && !(flat && war) ? null : engineAt(x, y);
   if (eng && !sign && !order) { note(eng.kind === 'trebuchet' ? T('Требушет бьёт дальше и сильнее катапульты, но очень редко, то камнем, то огнём. Он стоит на месте') : eng.kind === 'ballista' ? T('Большой арбалет сбивает людей со стен. Против него хороши ваш арбалет на башне и вылазка') : eng.kind === 'sow' ? T('Навес: под ним роют подкоп к стене. Перебейте копателей вылазкой или сожгите навес. Ров с водой и скала подкоп не пускают') : eng.kind === 'belfry' ? T('Осадная башня: внутри едет отряд, у стены она опустит мостик. Её останавливают ров, крутой склон и высокая стена. Жгите её огнём и смолой, бейте камнями или пошлите вылазку') : eng.kind === 'ram' ? T('Таран ломает створки ворот. Через ров проедет, только если пехота опустит мост') : T('Катапульта бьёт по стенам издалека. В бою пошлите к ней отряд'), 4000); return true; }
   if (sign && sign.team) { if (mouse && war) return refuse(x, y, T('Сначала выберите свой отряд')); fly(sign); return true; }
   if (!who) return false;
@@ -1184,7 +1211,7 @@ function tapField(x, y, mouse, right) {   // true: нажатие обработ
 }
 function settle(x, y) {                   // ✓ под силуэтами. true: приказ принят
   const why = chosen ? Battle.send(chosen, spot.c) : Battle.hire(order, spot.c); if (why) { if (chosen) { spot = null; showPlan(); } if (x === undefined) note(why, 3500); else refuse(x, y, why); return false; }
-  store(); if (chosen) select(null); else { refit(); showPlan(); } return true;
+  store(); if (chosen) select(null); else { if (LOUD) Sound.play('coin'); refit(); showPlan(); } return true;
 }
 // что стало с отрядами, под которыми изменилась постройка
 const told = r => r.lost ? T('Отряду не хватило места, золото за него вернулось') : r.moved ? T('Отряд перешёл на соседнее место') : null;
@@ -1237,8 +1264,11 @@ function repair() {
   build(); Castle.tool = null; showPlan();
   const left = Castle.damaged().length; note(left ? T`Починили на ${sum}. На остальное не хватает ${Castle.mendAll() - Castle.gold} золота` : (sum ? T`Всё починено за ${sum}` : T('Всё починено')) + (mine > 0 ? T`. Своего камня и дерева ушло ${mine}` : ''), 4000);
 }
+// какой работой звучит постройка: камень, дерево, лопата, топор, кузница
+const WORK = k => 'mF'.includes(k) ? 'dig' : k === 'Z' ? 'anvil' : 'iyhrpbqLVJOЖ'.includes(k) ? 'wood' : 'lay';
 function build() {
-  const was = Castle.parts(true), mend = Castle.tool === 'fix', pot = 'pbq'.includes(Castle.tool), cells = Castle.commit(); if (!cells) return;
+  const jobs = new Set([...Castle.plan.values()].filter(p => p.axe || p.k === '.' || Castle.KINDS[p.k]).map(p => p.axe ? 'tree' : WORK(p.pot || p.fit || p.up || !p.k ? Castle.tool : p.k)));
+  const was = Castle.parts(true), mend = Castle.tool === 'fix', pot = 'pbq'.includes(Castle.tool), cells = Castle.commit(); if (!cells) return; if (LOUD) Sound.make(jobs, cells.length);
   if (pot) { Battle.survey(); const why = told(Battle.resettle(cells)); if (why) note(why, 3500); store(); showPlan(); return; }
   Battle.survey(); const why = told(Battle.resettle(cells)); if (why) note(why, 3500); if (mend && !Castle.damaged().length) Castle.tool = null; rebuilt(cells); fading = was; fading.since = frameNo; store();
   if (Castle.tool === 'K') Castle.tool = null;
@@ -1252,6 +1282,7 @@ function startBattle() {
   if (Castle.plan.size) { note(T('Сначала закончите разметку: ✓ построить или ✕ убрать'), 3500); return; }
   if (spot) { note(T('Сначала закончите с отрядом: ✓ поставить или ✕ убрать силуэты'), 3500); return; }
   const why = Battle.begin(); if (why) { note(why, 4000); return; }
+  if (LOUD) { met = false; Sound.play('horn', .5, .4); }
   Castle.tool = order = chosen = null; refit(); hideNote(); document.body.classList.add('war'); $('over').hidden = true; showPlan(); showWave();
   const from = Battle.FROM(), k = Castle.cells.findIndex(k => k === 'K'), X = Battle.cx(Battle.own(k)), Y = Battle.cy(Battle.own(k)), c = { x: from.reduce((s, e) => s + e.x / from.length, 0), y: from.reduce((s, e) => s + e.y / from.length, 0) }; flight = { q: { u: toU((c.x + 2 * X) / 3, (c.y + 2 * Y) / 3), v: toV((c.x + 2 * X) / 3, (c.y + 2 * Y) / 3, 5) }, t: 0, u: cam.u, v: cam.v, z: cam.z, to: minZ * 1.4 };
 }
@@ -1362,11 +1393,11 @@ function tune(f) {
 // ---------------------------------------------------------------- кадр
 let last = 0, clock = 0, pace = 32e3, most = 8e4, usual = 1 / 60;
 function draw() {
-  const far = cam.z / minZ, near = smooth(1.18, 1.36, far), icons = flat ? 1 : 1 - near;
+  const far = cam.z / minZ, near = smooth(1.18, 1.36, far), show = flat ? 1 : 1 - near, men = flat ? 0 : big ? 1 : near;
   gl.viewport(0, 0, view.width, view.height);
   drawMap(clock); drawPlan();
-  if (flat && Battle.mode === 'battle') drawBars(1, 4); else if (flat) drawMen(near); else { drawBars(1, 3); drawBars(1 - icons, 0); ghosts10 = shades(); drawBars(1, 2); drawMen(.68, ghosts10); for (const b of ghostBows()) drawEngine(b, .72); drawMen(1 - icons); drawBars(1 - icons, 1); }
-  drawMarks(icons); drawFlags(); drawSide(); placeAsk();
+  if (flat && Battle.mode === 'battle') drawBars(1, 4); else if (flat) drawMen(big ? 1 : near); else { drawBars(1, 3); drawBars(men, 0); ghosts10 = shades(); drawBars(1, 2); drawMen(.68, ghosts10); for (const b of ghostBows()) drawEngine(b, .72); drawMen(men); drawBars(men, 1); }
+  drawMarks(show); drawFlags(); drawSide(); placeAsk();
 }
 function frame(t) {
   requestAnimationFrame(frame);
