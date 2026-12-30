@@ -42,7 +42,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #purse{margin-left:auto;display:flex;gap:6px;align-items:center}
 #purse div{display:flex;gap:7px;align-items:center;padding:4px 12px 4px 8px;height:44px;border-radius:5px;background:rgba(22,17,11,.78);font-size:19px;color:#ffe2a0;font-variant-numeric:tabular-nums}
 #purse svg{width:22px;height:22px}
-#again{height:44px;padding:0 12px;border-radius:5px;background:rgba(22,17,11,.78);font-size:14px}
+#again{height:44px;padding:0 12px;border-radius:5px;background:#3c6aa1;color:#fff4d8;font-size:14px}
 #panel{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;pointer-events:none;padding:0 6px 6px}
 #panel>*{pointer-events:auto}
 #tabs{display:grid;gap:4px;padding:4px;border-radius:7px;background:rgba(30,23,15,.86)}
@@ -129,6 +129,10 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #note{top:10px;max-width:calc(100% - 300px)}#taking:not([hidden])~#note{top:48px}
 }
 #over form>div{flex-wrap:wrap}
+/* вертикально на планшете и в окне на полэкрана: построек больше, чем входит в один ряд */
+@media(min-width:561px) and (max-aspect-ratio:10999/10000){#tools{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;width:100%;max-width:760px}#tools button{min-width:0;padding-inline:0}}
+/* кнопка «Назад» телефона */
+#leave{position:fixed;z-index:4;inset:0;display:grid;place-content:center;background:rgba(10,8,5,.6)}#leave form{padding:20px 22px;border-radius:8px;background:#2a2116;max-width:360px;text-align:center}#leave h2{margin:0 0 8px;font-size:23px;color:#ffe2a0}#leave p{margin:0 0 16px;font-size:16px;font-weight:500}#leave div{display:flex;gap:10px;justify-content:center}#leave button{white-space:nowrap;height:44px;padding:0 15px;border-radius:6px;font-size:16px;background:#3b2f20}#leave #stay{background:#c78a22;color:#1b1206}
 /* Меню-карта. */
 @font-face{font-family:Alg;src:url(alegreya-sc-cyrillic-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0400-04FF}
 @font-face{font-family:Alg;src:url(alegreya-sc-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
@@ -202,13 +206,14 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 <button id="xray" type="button" aria-pressed="true" aria-label="Soldier outlines through walls" hidden><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="7" r="3.600"/><path d="M6 22v-4q0-4.500 7-4.500t7 4.500v4"/><path class="no" d="M4 3l18 20"/></svg>Outlines</button>
 <button id="sound" type="button" aria-pressed="true" aria-label="Sound" hidden><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v6h4l6 5V5L8 10z" fill="currentColor"/><path class="yes" d="M17.500 9.500q2.500 3.500 0 7M20.500 6.500q5 6.500 0 13"/><path class="no" d="M18 10l6 6M24 10l-6 6"/></svg></button>
 </div>
-<div id="war">Yours <b id="ours">0</b> Enemies <b id="theirs">0</b><span id="raids" role="img" hidden></span><button id="stop" type="button">Stop battle</button></div>
+<div id="war">Yours <b id="ours">0</b> Enemies <b id="theirs">0</b><span id="raids" role="img" hidden></span><button id="stop" type="button">Cancel battle</button></div>
 <div id="taking" hidden><i></i><span>The enemy is taking the keep</span></div>
 <div id="panel" hidden><div id="line"><div id="tabs" role="tablist"><button id="tab-castle" type="button" role="tab" aria-selected="true">Castle</button><button id="tab-army" type="button" role="tab" aria-selected="false">Army</button><button id="tab-farm" type="button" role="tab" aria-selected="false">Estate</button></div></div><div id="tools" role="toolbar" aria-label="Buildings"></div></div>
 <div id="ask" hidden><button id="cancel" type="button" aria-label="Clear the plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="sum"></span><button id="build" type="button" aria-label="Build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6"/></svg></button></div>
 <div id="sure" hidden><form onsubmit="return false"><h2>How shall we start?</h2><p id="lose">Your current castle will be lost, and you will have 1000 gold again.</p><div class="pick"><button id="yes" type="button"><b>From scratch</b><span>Empty map and 1000 gold</span></button><button id="ready" type="button" hidden><b>Simple castle</b><span id="offer"></span></button></div><button id="no" type="button">Cancel</button></form></div>
 <div id="wave" role="status" hidden></div>
-<div id="over" hidden><form onsubmit="return false"><h2 id="verdict"></h2><p id="story"></p><div><button id="restart" type="button">Start over</button><button id="ransom" type="button" hidden>Ransom the king</button><button id="retry" type="button">Rebuild the castle</button></div></form></div>
+<div id="over" hidden><form onsubmit="return false"><h2 id="verdict"></h2><p id="story"></p><div><button id="restart" type="button">Start from scratch</button><button id="ransom" type="button" hidden>Ransom the king</button><button id="retry" type="button">Replay</button></div></form></div>
+<div id="leave" role="dialog" aria-labelledby="leave-t" hidden><form onsubmit="return false"><h2 id="leave-t"></h2><p></p><div><button id="quit" type="button"></button><button id="stay" type="button"></button></div></form></div>
 <div id="note" class="off"></div>
 <div id="load"><header><h1>Hold the Walls</h1></header><div id="msg">Loading the map…</div><div id="maps"></div><div id="bar"><i></i></div><button id="lang" type="button" aria-label="Language"><b>EN</b><i>RU</i></button></div>
 <script src="texts.js"></script>
