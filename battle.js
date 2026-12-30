@@ -1666,11 +1666,11 @@ const Battle = (() => {
   }
 
   // ---- диверсанты: отряд с мечами в тёмных плащах. Пока идёт приступ, лезут по камням без верёвок туда, где нет охраны, спускаются во двор и открывают ворота изнутри
-  // from: с какой волны, every: в какую по счёту приходят, few: сколько их в первый раз, дальше каждый раз на одного больше, wait: сколько секунд после начала боя ждут, rise: какой высоты скала годится, wide: сколько клеток она занимает, top: предел вместе со стеной;
+  // from: с какой волны, every: в какую по счёту приходят, few: сколько их в первый раз, дальше каждый раз на одного больше, wait: когда выходят из лагеря, lurk: за сколько метров до скалы, вне глаз стрелков, залегают и ждут разгара боя, heat: пока столько своих (и part от живых) не сойдётся с защитниками вплотную, spent: или не поляжет такая доля войска, late: дольше стольких секунд не ждут, rise: какой высоты скала годится, wide: сколько клеток она занимает, top: предел вместе со стеной;
   // toss: сколько секунд высматривают путь, up и run: метров в секунду вверх и вдоль, gap: через сколько лезет следующий, ropes: во сколько рядов лезут; guard: ближе стольких метров наверху охрана, fear: насколько она отпугивает;
   // cut: за сколько человеко-секунд сбрасывают со скалы целый ряд, near: с какого расстояния, fall: урон упавшему, hit: во сколько раз больнее стрела и камень тому, кто висит, notice: на кого отвлекаются, seen: тёмные плащи стрелки замечают только с такого расстояния
   const FORT = { way: 20, base: .3, bow: .012, top: .85, each: 7, part: .34, few: 3, back: 120 };
-  const SLY = { from: 5, every: 2, few: 5, wait: 28, rise: 3.4, wide: 4, top: 21, toss: 1, up: 1.15, run: 1.7, gap: 2.2, ropes: 3, guard: 11, fear: 6, cut: 4, near: 4.2, fall: 70, hit: 1.6, notice: 2.4, reach: 110, seen: 13 };
+  const SLY = { from: 5, every: 2, few: 5, wait: 28, lurk: 26, heat: 10, part: .2, spent: .35, late: 150, rise: 3.4, wide: 4, top: 21, toss: 1, up: 1.15, run: 1.7, gap: 2.2, ropes: 3, guard: 11, fear: 6, cut: 4, near: 4.2, fall: 70, hit: 1.6, notice: 2.4, reach: 110, seen: 13 };
   const slyWave = () => wave >= SLY.from && (wave - SLY.from) % SLY.every === 0;
   // где можно влезть: a подножие, t верх (земля или стена на краю скалы), g и c ворота, которые откроют
   function crags(from) {
@@ -1711,11 +1711,18 @@ const Battle = (() => {
     if (o.s < w.all) return; const g = o.r.t % CELLS; m.cling = null; m.over = true; m.node = TOP[kinds[g]] ? g + CELLS : walk(g, true) ? g : o.r.a; if (m.node === o.r.a) { m.x = cx(m.node); m.y = cy(m.node); } m.z = floor(m);
   }
   function endSly(q) { q.sly.ropes = []; q.sly = null; q.task = null; q.hold = false; q.start = clock; q.planAt = clock + .1; }
+  // разгар боя: пехота уже на лестницах, на стенах или рубится, и лучникам не до скал
+  function heated(q) {
+    if (clock > SLY.late) return true; let hot = 0, all = 0, lost = 0;
+    for (const m of men) if (m.team && m.q !== q && !m.court && !shoots(m.kind)) { all++; if (m.dead) lost++; else if (m.leg || m.node >= CELLS || m.foe && !m.foe.dead && gap(m, m.foe) < 2.5) hot++; }
+    return hot >= Math.max(SLY.heat, (all - lost) * SLY.part) || lost > all * SLY.spent;
+  }
   function runSly(q, dt) {
     const S = q.sly, on = q.men.filter(m => !m.dead); if (!on.length) { S.ropes = []; return; } const r = S.r, hung = on.filter(m => m.cling), over = on.filter(m => m.over), low = on.filter(m => !m.cling && !m.over);
     if (openGate(r.gate) || C.ruin(r.gate) || C.cells[r.gate] !== 'g') { if (!hung.length) endSly(q); return; }
     if (S.state === 'wait') { if (clock > SLY.wait) S.state = 'go'; return; }
-    if (S.state === 'go') { if (!low.length) { endSly(q); return; }
+    if (!S.hot && clock > (S.look || 0)) { S.look = clock + 1; S.hot = heated(q); }
+    if (S.state === 'go') { if (!low.length) { endSly(q); return; } if (!S.hot) return;
       const near_ = low.filter(m => sub(m, cx(r.a), cy(r.a)) < 5.5); if (!near_.length) { S.at = 0; if (!(field(r.a, true).dist[low[0].node] < 1e8)) { const n = pickCrag(q); if (n) S.r = n; else endSly(q); } return; }
       if (!S.at) { S.at = clock; if (watch(r) > 2 && S.tries.length < 2) { S.tries.push(r.a); const n = pickCrag(q, S.tries); if (n && watch(n) < watch(r)) { S.r = n; S.at = 0; return; } } }
       if (near_.length < low.length * .7 && clock - S.at < 12) return; S.state = 'climb'; S.ropes = Array.from({ length: SLY.ropes }, (_, n) => rope(r, n)); events.push({ rope: true, x: cx(r.t), y: cy(r.t) }); return;
@@ -1739,6 +1746,7 @@ const Battle = (() => {
     const q = m.q, S = q.sly, r = S.r;
     if (m.over) { if (q.task && q.task.unbar !== undefined) unbar(m, q, q.task, dt, s); return; }
     if (S.state === 'wait') return; if (S.state === 'gate') { m.want = Math.atan2(r.d[1], r.d[0]); return; }
+    if (!S.hot && sub(m, cx(r.a), cy(r.a)) < SLY.lurk) { m.want = Math.atan2(cy(r.a) - m.y, cx(r.a) - m.x); return; }
     if (m.node !== r.a && sub(m, cx(r.a), cy(r.a)) > 4.5) { follow(m, field(r.a, true), dt, s.speed * 1.15); return; }
     const i = q.men.indexOf(m), L = hyp(...r.d), dx = r.d[0] / L, dy = r.d[1] / L, a = 1.1 - Math.floor(i / 3) * .9, b = (i % 3 - 1) * 1.15; steer(m, cx(r.a) + dx * a - dy * b, cy(r.a) + dy * a + dx * b, dt, s.speed); m.want = Math.atan2(dy, dx);
   }
