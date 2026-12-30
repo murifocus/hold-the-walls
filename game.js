@@ -22,15 +22,15 @@ function limit() {
   cam.z = clamp(cam.z, minZ, maxZ);
   const hw = cssW / 2 / cam.z, hh = cssH / 2 / cam.z;
   // карту можно увести из-под боковых меню, чтобы строить у самого края
-  cam.u = clamp(cam.u, hw - edge.l / cam.z, MAPW - hw + edge.r / cam.z); cam.v = clamp(cam.v, hh, MAPH - hh);
+  cam.u = clamp(cam.u, hw - edge.l / cam.z, MAPW - hw + edge.r / cam.z); cam.v = clamp(cam.v, hh - edge.t / cam.z, MAPH - hh);
 }
 let quality = 1, big = false;
 // телефон лежит горизонтально: меню по бокам, карта между ними
-const edge = { l: 0, r: 0, wide: false };
+const edge = { l: 0, r: 0, t: 0, wide: false };
 function sides() {
   edge.wide = cssW >= cssH * 1.1; const war = document.body.classList.contains('war');
   if (edge.set !== edge.wide) { edge.set = edge.wide; if (edge.wide) { $('purse').append($('again')); $('top').append($('fight')); } else { $('line').prepend($('again')); $('line').append($('fight')); } }
-  edge.l = edge.wide ? $('top').offsetWidth : 0; edge.r = edge.wide ? war ? $('war').offsetWidth + 8 : $('panel').offsetWidth : 0;
+  edge.t = edge.wide ? 0 : Math.max(8, SAFE.t) + 56; edge.l = edge.wide ? $('top').offsetWidth : 0; edge.r = edge.wide ? war ? $('war').offsetWidth + 8 : $('panel').offsetWidth : 0;
 }
 // вид до поворота телефона: повернули обратно, ничего не сдвинув, и он тот же
 let held0 = null;

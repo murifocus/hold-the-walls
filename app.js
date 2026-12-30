@@ -25,7 +25,7 @@ const unpack = (() => {
 })();
 (() => {
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:calc(env(safe-area-inset-top) + var(--haze,0px)) 0 env(safe-area-inset-bottom)';
   document.body.append(probe);
   const measure = () => { const s = getComputedStyle(probe); SAFE.t = parseFloat(s.paddingTop) || 0; SAFE.b = parseFloat(s.paddingBottom) || 0; };
   measure(); addEventListener('resize', measure); addEventListener('orientationchange', measure);

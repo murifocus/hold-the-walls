@@ -189,8 +189,11 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 /* отдельное приложение: весь экран, отступы под вырез и нижнюю полоску телефона */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 @media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
-#note,#taking{translate:0 max(0px,var(--st) - 8px)}
-@media(max-aspect-ratio:10999/10000){#panel{padding-bottom:max(6px,var(--sb))}#war{bottom:max(6px,var(--sb))}}
+/* iOS 26 и новее размывает низ строки с часами, это около 44 точек ниже безопасной зоны, и странице это не отключить. Вертикально верх опускаем ниже размытия (--haze) */
+:root{--haze:0px}
+@supports (-webkit-touch-callout:none) and (anchor-name:--a){@media (display-mode:standalone) and (max-aspect-ratio:10999/10000) and (max-width:600px),(display-mode:fullscreen) and (max-aspect-ratio:10999/10000) and (max-width:600px){:root{--haze:36px}}}
+#note,#taking{translate:0 calc(max(0px,var(--st) - 8px) + var(--haze))}
+@media(max-aspect-ratio:10999/10000){#top{padding-top:max(8px,calc(var(--st) + var(--haze)))}#load header{translate:0 var(--haze)}#load header::after{content:"";position:absolute;left:calc(-3px*var(--t));right:calc(-3px*var(--t));top:calc(-56px*var(--t) - var(--haze));height:calc(var(--haze) + 1px);background:url(menu-title.webp) 0 0/100% calc(105px*var(--t))}#panel{padding-bottom:max(6px,var(--sb))}#war{bottom:max(6px,var(--sb))}}
 @media(min-aspect-ratio:11/10){#top,#panel{padding-top:max(8px,var(--st))}}
 </style>
 </head>
