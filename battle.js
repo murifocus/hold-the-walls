@@ -781,12 +781,13 @@ const Battle = (() => {
     e.x += (x - e.x) / L * k; e.y += (y - e.y) / L * k; e.go = k / dt; e.roll += k; if (open[e.node] === '3') ford(e); const g = cellOf(e.x, e.y); if (g >= 0 && walk(g, 2)) e.node = g; return false;
   }
   function turn(e, w, dt) { const d = Math.atan2(Math.sin(w - e.face), Math.cos(w - e.face)); e.face += clamp(d, -dt * .8, dt * .8); if (Math.abs(d) > .1) e.go = Math.max(e.go, .2); return Math.abs(d) < .35; }
+  const gateway = n => n >= 0 && kinds[n] === 'g';
   function drive(e, goal, dt) {
     const tall = e.kind === 'belfry', n = e.node; if (n === goal) return wheel(e, cx(goal), cy(goal), dt);
     // вертится на месте и не едет: 12 секунд поворотов без пути, значит, надо проехать впритирку
     if (e.sx === undefined || hyp(e.x - e.sx, e.y - e.sy) > 1.5) { e.sx = e.x; e.sy = e.y; e.spin = 0; } else if (!e.stay && (e.spin += dt) > 12) { e.spin = 0; e.push = clock + 9; }
     const by = !(clock < e.push) && !(e.deep > clock) && detour(e, goal, tall); if (by) { wheel(e, cx(by), cy(by), dt); return false; }
-    const f = tall ? cached('belfry' + goal + '/' + (e.lean || 1), () => slopes(goal, true, e.lean)) : field(goal, 2); if (f.next[n] < 0) return false; const a = tall ? f.next[f.next[n]] >= 0 && f.next[n] * 2 - n === f.next[f.next[n]] ? f.next[f.next[n]] : f.next[n] : aim(f, n); wheel(e, cx(a), cy(a), dt); return false;
+    const f = tall ? cached('belfry' + goal + '/' + (e.lean || 1), () => slopes(goal, true, e.lean)) : field(goal, 2); if (f.next[n] < 0) return false; const a = tall ? f.next[f.next[n]] >= 0 && f.next[n] * 2 - n === f.next[f.next[n]] ? f.next[f.next[n]] : f.next[n] : gateway(n) || gateway(f.next[n]) || gateway(f.next[f.next[n]]) ? f.next[n] : aim(f, n); wheel(e, cx(a), cy(a), dt); return false;
   }
   // ---- машины не въезжают друг в друга: стоящую объезжают, едущую пропускают, обломки оттаскивают с дороги
   // насколько машина a, стоя в точке x, y, заходит в машину b; меньше нуля: столько между ними места
@@ -819,11 +820,13 @@ const Battle = (() => {
       const w = Math.atan2(o.y - e.y, o.x - e.x), jam = e.jam || 0; haul({ x: e.x, y: e.y, face: w + Math.PI / 2, kind: e.kind, R: e.R, size: e.size, jam: 0 }, o, dt, e); e.jam = jam;
     }
   }
+  // сколько углов и боков машины задевает стены, если она встанет в X, Y
+  const bump = (e, X, Y) => { const [a, b] = boxOf(e), c = Math.cos(e.face), s = Math.sin(e.face); let n = 0; for (const i of [-1, 0, 1]) for (const j of [-1, 1]) { const g = cellOf(X + c * a * i - s * b * j, Y + s * a * i + c * b * j); if (g >= 0 && TOP[kinds[g]]) n++; } return n; };
   // машину, что стоит на дороге, откатывают вбок: и разбитую, и катапульту, которая загородила путь тарану
   function haul(e, o, dt, real = e) {
     const c = Math.cos(e.face), s = Math.sin(e.face), b = (o.y - e.y) * c - (o.x - e.x) * s;
     const k = b < 0 ? -1 : 1, v = dt * 1.1, q = .7071; for (const [i, j] of [[0, k], [q, k * q], [0, -k], [1, 0], [q, -k * q], [-q, k * q], [-q, -k * q]]) {      // вбок, наискось, а если тесно, то вперёд
-      const dx = i * c - j * s, dy = i * s + j * c, X = o.x + dx * v, Y = o.y + dy * v, g = cellOf(X + dx * 1.5, Y + dy * 1.5), n = cellOf(X, Y); if (g < 0 || !walk(g, 2) || n < 0 || !walk(n, 2) || !spare_(o, X, Y, real) || overlap(o, X, Y, e) > Math.max(.2, overlap(o, o.x, o.y, e))) continue;
+      const dx = i * c - j * s, dy = i * s + j * c, X = o.x + dx * v, Y = o.y + dy * v, g = cellOf(X + dx * 1.5, Y + dy * 1.5), n = cellOf(X, Y); if (g < 0 || !walk(g, 2) || n < 0 || !walk(n, 2) || !spare_(o, X, Y, real) || bump(o, X, Y) > bump(o, o.x, o.y) || overlap(o, X, Y, e) > Math.max(.2, overlap(o, o.x, o.y, e))) continue;
       o.x = X; o.y = Y; o.node = n; o.z = groundZ(X, Y); o.roll += v; e.jam = Math.min(e.jam, 3); return true;
     }
     return false;
@@ -924,7 +927,9 @@ const Battle = (() => {
   const posts_ = e => engines.filter(o => o !== e && !o.dead && (o.kind === 'ram' || o.kind === 'belfry' || o.kind === 'sow') && o.aim && !o.aim.spare).map(o => [o, ...berth(o)]);
   const roomy = (e, l, [x, y, w]) => !l.some(p => overlap(e, x, y, p[0], p[1], p[2], p[3], w) > -.6);
   // у каждого тарана своё место. Второй берёт другие ворота, нет их, бьёт в стену неподалёку, а если и к ней не подъехать, ждёт в запасе и сменит первого
+  // проход к башне с флагом уже есть: таран своё сделал, в проём не лезет, а люди бросают его и идут в бой
   function aimRam(e) {
+    if (flagField(true).dist[e.node] < 1e8) return null;
     const l = posts_(e); if (!l.length) return ramAt(e, null);
     const fits = a => roomy(e, l, stand(a)), any = ramAt(e, null); if (!any) return null; const a = fits(any) ? any : ramAt(e, fits); if (a && fits(a)) return a;
     const from = flood([e.node], 2, false, false); let best = null, d = 1e8;
@@ -1629,7 +1634,7 @@ const Battle = (() => {
     before = save(); freed = []; unbarred.clear(); turning = null; squads.filter(ours).forEach((q, i) => { q.no = i; }); king = royal() ? royal().men[0] : null; gloom = false; fate = ''; royalAt = 0; if (king) crown.cell = royal().cell; sold = C.market(); C.freeze(); mode = 'battle'; forged = house('Z') >= 0 ? COURT.arm + (house('C') >= 0 ? COURT.ore : 0) + (house('Ж') >= 0 ? COURT.water : 0) : 1;      // своя руда из каменоломни и вода для мехов и молота
     healed = 0; if (forged > 1) for (const m of men) if (!m.team) m.hp *= forged; blaze = new Map(); torch = 0; for (const q of squads) if (!q.team && kinds[own(Math.max(0, q.cell))] === 's' && q.cell >= 0) { const g = own(q.cell); heirs(q, { heir: true, node: g, top: above(headOf(g) + CELLS) }); } for (const b of bridges.values()) b.cut = false, b.rope = 0; for (const m of men) { m.rocks = ROCK.count; m.load = true; } planks = new Map();
     hood();
-    const moat = C.cells.some((k, c) => k === 'm' && !C.ruin(c)); for (const o of gear) if (o.owner && (o.kind === 'ladder' || moat)) { o.q = o.owner; o.q[o.kind] = o; } clock = 0; hail = false; wickAt = 0; routAt = 5; aloneAt = weakAt = -1; stillAt = 0; stillKey = ''; ladders.clear(); decks = 0; oak = 1; entry = false; inAt = inKeep = 0; doorAt = -99; fearAt = aidAt = 0; court = courtyard(); alight = new Map(); gaps = new Map(); for (const q of squads) { q.aid = undefined; q.told = -1; q.van = null; leaveGap(q); } capture = 0; result = null; endAt = 0; claims.clear(); again.clear(); road = track = felling = null; trunk.clear(); aimRoad(); toGoal = null;
+    const moat = C.cells.some((k, c) => k === 'm' && !C.ruin(c)); for (const o of gear) if (o.owner && (o.kind === 'ladder' || moat)) { o.q = o.owner; o.q[o.kind] = o; } clock = 0; hail = false; wickAt = watchAt = gapAt = 0; routAt = 5; aloneAt = weakAt = -1; stillAt = 0; stillKey = ''; ladders.clear(); decks = 0; oak = 1; entry = false; inAt = inKeep = 0; doorAt = -99; fearAt = aidAt = 0; court = courtyard(); alight = new Map(); gaps = new Map(); for (const q of squads) { q.aid = undefined; q.lookAt = 0; q.told = -1; q.van = null; leaveGap(q); } capture = 0; result = null; endAt = 0; claims.clear(); again.clear(); road = track = felling = null; trunk.clear(); aimRoad(); toGoal = null;
     forts = []; sought = false; fortAt = 0; arson.clear(); embers = []; raiders = squads.filter(q => q.team); for (const q of raiders) q.raid = 0; if (raiders[0] && nearFarm(raiders[0].men[0], true, 1e8)) { const f = raiders.filter(q => !q.sail && !q.sly && !q.court && !shoots(q.kind) && !rides(q.kind) && q.kind !== 'knight'); for (const q of f.slice(-(raiders.length >= RAID.many ? 2 : 1) * RAID.squads)) q.raid = RAID.stops; }
     // выступают по общему сигналу так, чтобы подойти к замку вместе: кому дальше, тот выходит раньше. Набег не ждёт никого
     { const X = cx(keep) + 2, Y = cy(keep) + 2, foes = squads.filter(q => q.team), T = foes.map(q => rides(q.kind) ? 0 : hyp(q.men[0].x - X, q.men[0].y - Y) / STAT[q.kind].speed), last = Math.max(0, ...T); foes.forEach((q, i) => { q.planAt = .1 + i * .07; q.start = rides(q.kind) ? 0 : q.raid ? .5 : Math.min(MUSTER, last - T[i]) + i % 3 * .8; }); muster(foes); aboard(); summon(); overlook(); [...engines].filter(e => e.R.speed).sort((a, b) => senior(a, b) ? -1 : 1).forEach((e, i) => { e.leave = i * 5; }); }
@@ -1696,12 +1701,13 @@ const Battle = (() => {
     const [i, j] = r.d, L = hyp(i, j), dx = i / L, dy = j / L, off = (n - (SLY.ropes - 1) / 2) * 1.5, A = [cx(r.a) + dx * 1.2 - dy * off, cy(r.a) + dy * 1.2 + dx * off], up = r.t >= CELLS, b = r.t % CELLS, end = up ? 2.1 : -.4, far = hyp(cx(b) - cx(r.a), cy(b) - cy(r.a)) - 1.2 - end, pts = [], len = [0], N_ = Math.max(4, Math.ceil(far / .5));
     for (let k = 0; k <= N_; k++) { const e = Math.sin(k * .9 + n * 2.3) * .28 * Math.min(1, k / 2, (N_ - k) / 2), x = A[0] + dx * far * k / N_ - dy * e, y = A[1] + dy * far * k / N_ + dx * e; pts.push([x, y, Math.max(groundZ(x, y), k ? pts[k - 1][2] : -9)]); } if (up) { const p = pts[N_]; pts.push([p[0], p[1], topZ(b) + .2]); pts.push([p[0] + dx * 1.5, p[1] + dy * 1.5, topZ(b)]); }
     for (let k = 1; k < pts.length; k++) { const p = pts[k], o = pts[k - 1], h = hyp(p[0] - o[0], p[1] - o[1]), v = Math.abs(p[2] - o[2]); len.push(len[k - 1] + h / SLY.run + v / SLY.up); }      // len: за сколько секунд сюда долезают
-    return { pts, len, all: len[len.length - 1], cut: 0, gone: false, next: clock + SLY.toss + n * 2 % 3 * .75, t: 0, want: Math.atan2(dy, dx) };
+    const steep = pts.map((_, k) => { const p = pts[Math.max(0, k - 2)], o = pts[Math.min(pts.length - 1, k + 1)]; return Math.abs(o[2] - p[2]) > .45 * hyp(o[0] - p[0], o[1] - p[1]); });      // где круто, лезут, а по ровному идут
+    return { pts, len, steep, all: len[len.length - 1], cut: 0, gone: false, next: clock + SLY.toss + n * 2 % 3 * .75, t: 0, want: Math.atan2(dy, dx) };
   }
   function tumble(m) { const o = m.cling; m.cling = null; if (!o) return; const p = o.w.pts[0]; m.x = p[0] + (rnd() - .5) * 1.4; m.y = p[1] + (rnd() - .5) * 1.4; m.node = o.r.a; }
   function hang(m, dt) {
     const o = m.cling, w = o.w; if (w.gone) { const h = m.z; tumble(m); m.down = 1.2; m.z = h; hurt(m, SLY.fall * clamp((h - w.pts[0][2]) / 5, .3, 2) * (.7 + rnd() * .6)); return; }
-    o.s += dt; m.go = .5; m.act = 0; m.foe = null; m.want = w.want; let k = 1; while (k < w.len.length - 1 && w.len[k] < o.s) k++; const u = clamp((o.s - w.len[k - 1]) / (w.len[k] - w.len[k - 1] || 1), 0, 1), a = w.pts[k - 1], b = w.pts[k]; m.x = a[0] + (b[0] - a[0]) * u; m.y = a[1] + (b[1] - a[1]) * u; m.z = a[2] + (b[2] - a[2]) * u;
+    o.s += dt; m.go = .5; m.act = 0; m.foe = null; m.want = w.want; let k = 1; while (k < w.len.length - 1 && w.len[k] < o.s) k++; o.steep = w.steep[k]; const u = clamp((o.s - w.len[k - 1]) / (w.len[k] - w.len[k - 1] || 1), 0, 1), a = w.pts[k - 1], b = w.pts[k]; m.x = a[0] + (b[0] - a[0]) * u; m.y = a[1] + (b[1] - a[1]) * u; m.z = a[2] + (b[2] - a[2]) * u;
     if (o.s < w.all) return; const g = o.r.t % CELLS; m.cling = null; m.over = true; m.node = TOP[kinds[g]] ? g + CELLS : walk(g, true) ? g : o.r.a; if (m.node === o.r.a) { m.x = cx(m.node); m.y = cy(m.node); } m.z = floor(m);
   }
   function endSly(q) { q.sly.ropes = []; q.sly = null; q.task = null; q.hold = false; q.start = clock; q.planAt = clock + .1; }
@@ -1804,7 +1810,7 @@ const Battle = (() => {
       if (from.dist[g] > 1e8 || !walk(g, true) || kinds[g] === 's' || kinds[g] === 'o' || bridged(g)) continue;
       for (const d of DIR) {
         const t = near(g, d); if (t < 0 || !TOP[kinds[t]] || isKeep(t)) continue;
-        const k = key(g, t); let cost = from.dist[g] + step(g, t + CELLS, true, true) + toGoal.dist[t + CELLS]; if (cost > best.cost + 1 || vain(toGoal, g, t)) continue;
+        const k = key(g, t); let cost = from.dist[g] + step(g, t + CELLS, true, true) + toGoal.dist[t + CELLS]; if (cost > best.cost + 1 || !step(g, t + CELLS, true, true) || vain(toGoal, g, t)) continue;
         // лестницы из воздуха не берутся: своя, уже приставленная сюда или та, что лежит на земле
         let fetch = null; if (!q.ladder && !ladders.has(k)) { let far = 1e9; for (const o of loose) { const L = from.dist[cellOf(o.x, o.y)] + hyp(o.x - cx(g), o.y - cy(g)); if (L < far) { far = L; fetch = o; } } if (!fetch) { if (cost < altCost) { altCost = cost; alt = { g, t, d, wait: true }; } continue; } cost += Math.max(0, far - from.dist[g]); }
         for (const [o, s] of claims) if (s !== q && s.men.some(m => !m.dead)) { const e = +o.split('|')[0]; const far = Math.max(Math.abs(e % W - g % W), Math.abs(Math.floor(e / W) - Math.floor(g / W))); cost += o === k ? 60 : scheme && scheme.p === 'thrust' ? far < 2 ? 5 : 0 : far < 2 ? 16 : far < 3 ? 6 : 0; }
@@ -2520,10 +2526,10 @@ const Battle = (() => {
     let w = hyp(m.hx, m.hy) > .4 ? Math.atan2(m.hy, m.hx) : m.face, q = w / (Math.PI / 4), off = ((q - m.dir + 4) % 8 + 8) % 8 - 4; if (Math.abs(off) > .62) m.dir = ((Math.round(q)) % 8 + 8) % 8; m.face = w;
     if (m.down > 0) { m.frame = actOf(m.team, m.look || m.kind, m.dir) + (m.down > .5 ? 6 : 4); return; }
     const kind = KINDS.indexOf(m.kind), base = m.bound ? BOUND + m.dir * 9 : walkOf(m.team, m.look || m.kind, m.dir); if (rides(m.kind)) { m.pace = m.go; if (m.swing > 0) m.swing -= dt; }
-    if ((m.leg && m.leg.lad || m.cling) && m.team) { const K = m.look === 'sly' ? 'sly' : m.kind; m.phase = (m.phase + dt * 1.1) % 1; m.frame = (LATE[K] ? LATE[K] + 128 + m.dir * 4 : 768 + (kind * 8 + m.dir) * 4) + Math.floor(m.phase * 4); }
+    if ((m.leg && m.leg.lad || m.cling && m.cling.steep) && m.team) { const K = m.look === 'sly' ? 'sly' : m.kind; m.phase = (m.phase + dt * 1.1) % 1; m.frame = (LATE[K] ? LATE[K] + 128 + m.dir * 4 : 768 + (kind * 8 + m.dir) * 4) + Math.floor(m.phase * 4); }
     else if (m.act > 0) m.frame = actOf(m.team, m.look || m.kind, m.dir) + (m.bow ? m.act > .7 ? m.kind === 'xbow' ? 1 : 0 : m.act > .32 ? 1 : m.act > .15 ? 2 : 3 : m.act > .45 ? 0 : m.act > .32 ? 1 : m.act > .12 ? 2 : 3);
     else if (m.swing > .1) m.frame = actOf(m.team, m.look || m.kind, m.dir) + (m.swing > .25 ? 1 : 2);
-    else if (m.walks) { m.phase = (m.phase + pace * dt / (rides(m.kind) ? 4.6 : 1.42)) % 1; m.frame = base + Math.floor(m.phase * 8); m.still = 0; }
+    else if (m.walks && !(m.sail && !m.sail.t)) { m.phase = (m.phase + pace * dt / (rides(m.kind) ? 4.6 : 1.42)) % 1; m.frame = base + Math.floor(m.phase * 8); m.still = 0; }
     else if ((m.still = (m.still || 0) + dt) > .12 || !rides(m.kind)) m.frame = m.cock > .8 && !m.leg && !(m.foe && !m.foe.dead) ? base + 9 : base + 8;      // арбалетчик упирает арбалет в землю и взводит
   }
   let skip = 0, foot = [], throng = [], yard = [], towerAt = 0;
