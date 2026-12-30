@@ -177,6 +177,10 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #load.wide #board i{display:block;padding:0 0 0 4px;font-size:max(12.500px,14px*var(--p));line-height:1.15}
 #load.wide #board em{flex:none;display:block;padding:0;font-size:max(12.500px,15px*var(--p));line-height:1.4;white-space:nowrap}#load.wide #board em span{display:block}
 #load.wide #board p{flex:none}#load.wide #board button{min-width:max(104px,140px*var(--p));padding:0 8px 3px;font-size:max(14px,17px*var(--p))}
+#load #board button.x{--d:calc(30px*var(--p));position:absolute;top:calc(6px*var(--p));right:calc(7px*var(--p));width:var(--d);min-width:0;height:var(--d);padding:0;border-radius:50%;background:linear-gradient(#f4ecd8,#f4ecd8) 50%/52% 9% no-repeat,linear-gradient(#f4ecd8,#f4ecd8) 50%/9% 52% no-repeat,radial-gradient(circle at 38% 30%,#6b6e76,#3b3d44 58%,#24252a);box-shadow:0 0 0 1px #15130f,0 2px 4px rgba(8,5,2,.7);transform:rotate(45deg)}
+#load #board button.x::after{content:"";position:absolute;inset:min(-7px,(var(--d) - 44px)/2);transform:rotate(-45deg)}
+#load.wide #board button.x{--d:max(26px,28px*var(--p));top:calc(var(--d)*-.66);right:calc(var(--d)*-.2)}
+#load.wide #board button.x::after{inset:-14px -8px -4px -10px;transform:rotate(-45deg)}
 #load.wide #lang{bottom:auto;top:max(env(safe-area-inset-top),10px);right:max(14px,env(safe-area-inset-right));border-radius:3px}
 /* отдельное приложение: весь экран, отступы под вырез и нижнюю полоску телефона */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}

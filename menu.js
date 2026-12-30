@@ -41,8 +41,11 @@ function mapMenu({ places, T, done }) {
     if (ask) { press(T('Да, заново'), 'yes', () => go(P.id, true)); press(T('Отмена'), '', () => panel()); }
     else if (P.wave) { press(T('Продолжить'), 'go', () => go(P.id, false)); press(T('Начать заново'), '', () => panel(true)); }
     else press(T('Начать'), 'go', () => go(P.id, false));
-    board.append(head, em, row);
+    // крестик сворачивает доску, нажатие мимо доски тоже
+    const x = make('button', '', 'x'); x.type = 'button'; x.setAttribute('aria-label', T('Закрыть')); x.onclick = shut;
+    board.append(head, em, row, x);
   }
+  const shut = () => { picked = null; panel(); };
   const lay = () => buttons.forEach(b => place(b, b.dataset.id));
   const api = {
     draw() {
@@ -51,6 +54,6 @@ function mapMenu({ places, T, done }) {
     },
     close() { after.delete(lay); load.removeEventListener('click', off); picked = null; box.textContent = ''; buttons = []; board.textContent = ''; board.classList.add('idle'); },
   };
-  const off = e => { if (picked && (e.target === load || e.target.closest('#land'))) { picked = null; panel(); } };
+  const off = e => { if (picked && (e.target === load || e.target.closest('#land'))) shut(); };
   after.add(lay); load.addEventListener('click', off); api.draw(); return api;
 }
