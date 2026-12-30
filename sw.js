@@ -8,15 +8,15 @@ const FILES = {
 "app.js": "8e2d695b976f5058",
 "battle.js": "55e050718842e1ac",
 "blur.js": "f2d068157345fa28",
-"castle.js": "4afd2cf3cd96242e",
-"game.js": "ddf953cbadcef1c8",
+"castle.js": "fc6dae029c66a703",
+"game.js": "6529737f8d9d0d42",
 "holm-00.pack": "123e8e71ebe3a948",
 "holm-01.pack": "037e0f22c38bd384",
 "holm-02.pack": "e2776933884c4670",
 "icon-180.png": "bc979585e4d6bf8f",
 "icon-192.png": "e7a943e6738dfe97",
 "icon-512.png": "3ee5fa5f947e3e60",
-"index.html": "2ddb0e6c72823f41",
+"index.html": "9f99375fedefee1b",
 "les-00.pack": "e2d8d5c3a50d3b74",
 "les-01.pack": "1e03385e6aa5e04f",
 "les-02.pack": "6bbe82c7103dfefb",
@@ -58,7 +58,7 @@ const FILES = {
 "skala-01.pack": "64fc403050dfeb36",
 "skala-02.pack": "44308475e483dade",
 "sound.js": "88e36ff893837ddc",
-"texts.js": "4ab2d95bd2c39a57",
+"texts.js": "073cb861ed951926",
 "zvuki.mp3": "400847deeacb8e33"
 };
 const CACHE = 'hold-the-walls', ROOT = new URL('./', self.location).href, key = p => ROOT + p + '?' + FILES[p];

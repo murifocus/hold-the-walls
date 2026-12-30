@@ -652,6 +652,9 @@ function drawSheet() {
     else { upright(); for (const [w, color] of [[16, INK], [9, '#5fd04a']]) { x.strokeStyle = color; x.lineWidth = w; x.beginPath(); x.moveTo(-18, 2); x.lineTo(-5, 14); x.lineTo(20, -14); x.stroke(); } }
     x.restore();
   }
+  // хозяйство: сколько золота приносит камень и дерево, сколько отрядов кормят поле и амбар
+  if (!war) { const g = C.goods(), F = C.FARM; x.font = '700 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    each((k, i, j, c) => { if (!'CLFV'.includes(k) || C.plan.has(c) || C.ruin(c)) return; const [hx, hy] = C.SIZE[k] > 1 ? [C.SIZE[k] * H, C.SIZE[k] * H] : C.half(c, k, turn(c)).map(v => v / 4 * SQ), s = k in g ? '+' + Math.round(g[k] / C.count(k)) : T`еда ${k === 'V' ? F.barn : C.count('Ж') ? F.milled : F.ration}`; x.translate(hx - H, hy - H); upright(); const y = k === 'F' ? 0 : 52; x.lineWidth = 9; x.strokeStyle = INK; x.strokeText(s, 0, y); x.fillStyle = k in g ? '#ffd75e' : '#fff3d2'; x.fillText(s, 0, y); }); x.lineJoin = 'miter'; }
   C.plan.forEach((p, c) => { x.fillStyle = poor ? 'rgba(235,50,25,.42)' : 'rgba(255,205,70,.36)'; x.strokeStyle = poor ? '#ff5233' : '#ffd75e'; x.lineWidth = 6; if (Castle.SMALL.includes(p.k)) return; const q = p.pot === 3 ? 2 : C.SIZE[p.k] || 1, [w, h] = p.pot !== 3 && p.k !== '.' && C.LONG.includes(p.k) ? p.d ? [1, 2] : [2, 1] : [q, q]; box(c % N * SQ + 4, Math.floor(c / N) * SQ + 4, SQ * w - 8, SQ * h - 8); });
   const dot = (p, fill, line) => { x.fillStyle = fill; x.strokeStyle = line; x.lineWidth = 3; x.beginPath(); x.arc((p[0] - C.X0) / 4 * SQ, (p[1] - C.Y0) / 4 * SQ, 9, 0, 7); x.fill(); x.stroke(); };
   if (!war) for (const q of Battle.squads) if (!q.team) for (const p of q.spots) dot(p, q === chosen ? '#ffd23f' : '#2f74f0', '#f7f3e6');
@@ -1072,12 +1075,12 @@ window.addEventListener('wheel', e => {
   e.preventDefault(); flight = null; hideNote();
   zoomAt(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * (e.ctrlKey ? .01 : .0016)), e.clientX, e.clientY);
 }, { passive: false });
-for (const n of ['gesturestart', 'gesturechange', 'touchmove', 'contextmenu', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest('#tools')) e.preventDefault(); }, { passive: false });
+for (const n of ['gesturestart', 'gesturechange', 'touchmove', 'contextmenu', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest('#tools, #guide-list')) e.preventDefault(); }, { passive: false });
 const keys = new Set();
 window.addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow')) { keys.add(e.key); flight = null; e.preventDefault(); }
   if (e.key === '+' || e.key === '=') zoomAt(1.2, cssW / 2, cssH / 2);
-  if (e.key === 'Escape') { if (!$('leave').hidden) $('leave').hidden = true; else if (!$('sure').hidden) $('sure').hidden = true; else if (Castle.plan.size) { Castle.clearPlan(); showPlan(); } else if (Castle.tool) choose(Castle.tool); else if (spot) { spot = null; showPlan(); } else if (chosen) select(null); else if (order) choose(order); }
+  if (e.key === 'Escape') { if (!$('guide').hidden) closeGuide(); else if (!$('leave').hidden) $('leave').hidden = true; else if (!$('sure').hidden) $('sure').hidden = true; else if (Castle.plan.size) { Castle.clearPlan(); showPlan(); } else if (Castle.tool) choose(Castle.tool); else if (spot) { spot = null; showPlan(); } else if (chosen) select(null); else if (order) choose(order); }
   if (e.key === 'Enter' && e.target === view && Castle.plan.size && Castle.cost() <= Castle.gold) build();
   if (e.key === '-') zoomAt(1 / 1.2, cssW / 2, cssH / 2);
 });
@@ -1124,7 +1127,7 @@ const word = (n, a, b, c) => { if (LANG !== 'ru') { const [one, many] = T([a, b,
 let asked = 0;
 function showPlan() {
   const C = Castle, sum = spot ? chosen ? 0 : Battle.fee(order) : C.cost(), n = spot ? spot.spots.length : [...C.plan.values()].filter(p => !Castle.SMALL.includes(p.k)).length;
-  $('gold').textContent = C.gold; sides();
+  $('help').hidden = !page_(); $('gold').textContent = C.gold; sides(); if (!noting) hideNote();
   for (const b of $('tools').children) { b.setAttribute('aria-pressed', b.dataset.k === (C.tool || order)); const K = b.dataset.k, man = K in Battle.RULES.price; b.hidden = K !== 'x' && (man !== army || !man && (K === 'a' || C.HUTS.includes(K)) !== farm); if (man || C.KINDS[K]) { const now = man ? Battle.fee(K) : C.price(K), was = man ? Battle.RULES.price[K] : C.KINDS[K].price; b.lastChild.innerHTML = now < was ? `<s>${was}</s> ${now}` : now; b.lastChild.classList.toggle('cheap', now < was); const no = man && Battle.barred(K); b.classList.toggle('locked', !!no); if (no) { b.lastChild.textContent = no === 'J' ? T('казарма') : T('конюшня'); b.lastChild.classList.remove('cheap'); } if (C.YARD.includes(K) && C.has(K)) b.hidden = true; } if (b.dataset.k === 'fill') { b.hidden = !army || !Battle.short() && !Battle.waiting().length; b.lastChild.textContent = T('всё за ') + Battle.short(); } if (K === 'king') { const c = Battle.crown; b.hidden = !army || !c.held && !c.out; b.firstChild.nextSibling.textContent = c.held ? T('Выкуп') : T('Король'); b.lastChild.textContent = c.held || T`через ${c.out}`; b.classList.toggle('locked', !c.held); } if (b.dataset.k === 'fix') { b.hidden = army || !C.damaged().length && !C.cells.some((k, c) => C.mended(c)); const all = C.damaged().length ? C.mendAll() : 0; b.lastChild.textContent = all ? T('всё за ') + all : C.damaged().length ? T('без золота') : T('готово'); } if (b.dataset.k === 'K') { if (C.has('K') && C.damaged().length) b.hidden = true; b.disabled = C.has('K'); b.lastChild.textContent = C.has('K') ? T('стоит') : T('бесплатно'); } }
   const lack = sum - C.gold, ask = $('ask');
   ask.hidden = !n; if (!n) { hold = null; return; }
@@ -1138,7 +1141,7 @@ function showPlan() {
     b[0] = Math.min(b[0], u); b[1] = Math.min(b[1], toV(x, y, C.base(c) + tall)); b[2] = Math.max(b[2], u); b[3] = Math.max(b[3], toV(x, y, C.base(c)));
   } });
   if (spot) for (const [x, y, g] of spot.spots) { const z = !flat && g >= Battle.cells ? Battle.topZ(g) : groundZ(x, y), u = toU(x, y); b[0] = Math.min(b[0], u - .6); b[1] = Math.min(b[1], toV(x, y, z + (flat ? 1 : 3))); b[2] = Math.max(b[2], u + .6); b[3] = Math.max(b[3], toV(x, y, z)); }
-  hold = { b, w: ask.offsetWidth, h: ask.offsetHeight, floor: edge.wide ? cssH - SAFE.b : $('tools').getBoundingClientRect().top, top: (edge.wide ? 8 : 56) + SAFE.t, at: '' }; placeAsk();
+  hold = { b, w: ask.offsetWidth, h: ask.offsetHeight, floor: edge.wide ? cssH - SAFE.b : $('tools').getBoundingClientRect().top || cssH, top: (edge.wide ? 8 : 56) + SAFE.t, at: '' }; placeAsk();
 }
 let hold = null;
 function placeAsk() {
@@ -1151,6 +1154,52 @@ function placeAsk() {
 let order = null, army = false, farm = false;           // order: какой отряд ставим, 'x' убираем; army: открыта вкладка «Войско»
 const TELL = texts({ xbow: 'Светлые клетки подходят. Арбалетчики бьют вдвое дальше лучников и пробивают доспех, но заряжают долго. Хороши на стенах и против рыцарей', knight: 'Светлые клетки подходят. Рыцари сильнее всех в поединке, но ходят медленно. Стрелы их почти не берут', heavy: 'Светлые клетки подходят. Тяжёлая конница сносит всех с разгона, кроме плотного строя копейщиков. В тесноте и на мосту слабее', horse: 'Светлые клетки подходят. Конница стоит на земле и выезжает через ворота. Сильна в поле и против машин, копейщиков бережётся', archer: 'Светлые клетки подходят. Нажмите, куда встать лучникам: со стены они бьют дальше', sword: 'Светлые клетки подходят. Мечники лучше всех на стенах, в башнях и в воротах', spear: 'Светлые клетки подходят. Копейщики в плотном строю сильнее всех на земле, особенно против конницы', x: 'Нажмите на постройку. Отряд на земле не уйдёт, а выберется, и его можно передвинуть. Новое убирается бесплатно, снос того, что пережило бой, платный' });
 function openTab(a, f = false) { army = a; farm = f; order = chosen = null; Castle.tool = null; refit(); $('tab-castle').setAttribute('aria-selected', !a && !f); $('tab-farm').setAttribute('aria-selected', f); $('tab-army').setAttribute('aria-selected', a); hideNote(); showPlan(); }
+// окно «?»: что даёт каждая постройка и кто кого побеждает. Своё у каждой вкладки; убрать вкладку отсюда, и её кнопка пропадёт
+const GUIDE = texts({
+  castle: { title: 'От чего защищает', about: '', rows: {
+    w: 'Держит пехоту. Таран и катапульты её ломают',
+    g: 'Выход для своих. Слабее стены, сюда бьёт таран',
+    t: 'Стрелки бьют с неё дальше и вдоль стен, солдаты в ней лучше укрыты',
+    m: 'От тарана, осадной башни и подкопа, пока враг его не засыплет',
+    i: 'Задерживает пехоту и конницу. Враг его рубит и жжёт',
+    y: 'От конницы и машин. Пешие идут через них медленно',
+    h: 'Бережёт солдат от стрел, камни из неё падают под стену. Горит',
+    r: 'Держит врага, когда створки ворот уже выбиты',
+    u: 'На неё труднее влезть, и с неё стреляют через внешнюю стену',
+    d: 'Пехота выходит через неё врагу в тыл',
+    e: 'От тарана, лестниц и подкопа',
+    p: 'Горячая смола на толпу и таран под стеной',
+    b: 'Сам бьёт далеко по людям и машинам. Рядом нужны двое солдат',
+    q: 'Бьёт через стены по машинам врага, но не ближе 28 метров',
+    s: 'По ней солдаты поднимаются на стену',
+    K: 'Главная башня. Враг снимет с неё флаг, и замок потерян' } },
+  army: { title: 'Кто кого побеждает', about: 'Опыт: точки на значке отряда. Две точки после 2 побед, три после 5. Удар сильнее на 12 и 25%, здоровья больше на 15 и 30%', rows: {
+    archer: 'Бьют издали лёгкую пехоту, лучше со стены. Рыцарей и тяжёлую конницу почти не берут',
+    xbow: 'Бьют вдвое дальше лучников и пробивают доспех рыцарей. Заряжают долго, боятся конницы',
+    sword: 'Побеждают стрелков, хороши на стенах и в воротах. В поле боятся копейщиков и рыцарей',
+    spear: 'В плотном строю на земле побеждают конницу и мечников. На стенах слабее, боятся рыцарей',
+    knight: 'В рукопашной побеждают всех. Ходят медленно, боятся арбалетов',
+    horse: 'Быстро догоняет стрелков и ломает машины. Боится копейщиков, рыцарей и тяжёлой конницы',
+    heavy: 'С разгона сносит стрелков, мечников и обычную конницу. Боится копейщиков и рыцарей' } },
+  farm: { title: 'Что даёт двор', about: 'Еда: замок кормит 8 отрядов. За каждый лишний отряд после победы платите 20 золота. Нанимать это не мешает', rows: {
+    C: 'После победы 100 камня. Он идёт на починку и стройку вместо золота, лишний продаётся',
+    L: 'После победы 60 дерева. Оно идёт на починку и стройку вместо золота, лишнее продаётся',
+    F: 'Кормит 5 отрядов, с мельницей 7',
+    Z: 'Войско сильнее на 6%, с каменоломней на 12%, ещё и с мельницей на 18%. После первого боя пополнять отряды дешевле на 40%',
+    A: 'Солдаты рядом сами тушат пожары',
+    N: 'После победы треть павших возвращается бесплатно',
+    V: 'Еда ещё на 6 отрядов',
+    J: 'Открывает рыцарей. Новая пехота и стрелки приходят бывалыми',
+    O: 'Открывает конницу. Всадники приходят бывалыми, а после первого боя стоят дешевле на 20%',
+    Ж: 'Каждое поле кормит 7 отрядов вместо 5, а кузница помогает войску сильнее' } }
+});
+const page_ = () => GUIDE[farm ? 'farm' : army ? 'army' : 'castle'];
+function openGuide() {
+  const g = page_(); $('guide-t').textContent = g.title; $('guide-about').textContent = g.about; $('guide-about').hidden = !g.about;
+  $('guide-list').replaceChildren(...Object.entries(g.rows).map(([k, s]) => { const [im, name] = $('tool-' + k).children, d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('b'); b.textContent = name.textContent; p.append(b, s); d.append(im.cloneNode(), p); return d; }));
+  $('guide').hidden = false; $('guide-list').scrollTop = 0; $('guide-x').focus();
+}
+const closeGuide = () => { $('guide').hidden = true; };
 // ---- отряды: chosen выделен, fits: клетки, куда можно встать, spot: место с силуэтами, ждёт ✓ или ✕
 let chosen = null, fits = [], spot = null;
 const troop = () => order && order !== 'x' ? order : null;
@@ -1310,7 +1359,7 @@ const HAMMER = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://ww
 function startBattle() {
   if (Castle.plan.size) { note(T('Сначала закончите разметку: ✓ построить или ✕ убрать'), 3500); return; }
   if (spot) { note(T('Сначала закончите с отрядом: ✓ поставить или ✕ убрать силуэты'), 3500); return; }
-  const why = Battle.begin(); if (why) { note(why, 4000); return; }
+  const why = Battle.begin(); if (why) { note(why, 4000); return; } if (tips && wave > 1) endTips();
   if (LOUD) { met = false; Sound.play('horn', .5, .4); }
   Castle.tool = order = chosen = null; refit(); hideNote(); document.body.classList.add('war'); $('over').hidden = true; showPlan(); showWave();
   const from = Battle.FROM(), k = Castle.cells.findIndex(k => k === 'K'), X = Battle.cx(Battle.own(k)), Y = Battle.cy(Battle.own(k)), c = { x: from.reduce((s, e) => s + e.x / from.length, 0), y: from.reduce((s, e) => s + e.y / from.length, 0) }; flight = { q: { u: toU((c.x + 2 * X) / 3, (c.y + 2 * Y) / 3), v: toV((c.x + 2 * X) / 3, (c.y + 2 * Y) / 3, 5) }, t: 0, u: cam.u, v: cam.v, z: cam.z, to: minZ * 1.4 };
@@ -1380,7 +1429,11 @@ function panel() {
   $('again').onclick = travel;
   $('no').onclick = () => { $('sure').hidden = true; };
   $('yes').onclick = () => startOver(false); $('ready').onclick = () => startOver(true);
-  $('tab-castle').onclick = () => openTab(false); $('tab-army').onclick = () => openTab(true); $('tab-farm').onclick = () => openTab(false, true);
+  $('help').onclick = openGuide; $('guide-x').onclick = closeGuide; $('guide').onclick = e => { if (e.target === $('guide')) closeGuide(); };
+  // треугольник сворачивает панель до вкладок, любая вкладка открывает её; выбранная постройка при этом остаётся в руке
+  const folded = $('panel').classList, tab = (a, f) => { const same = folded.contains('fold') && a === army && f === farm; folded.remove('fold'); if (!same) openTab(a, f); };
+  $('fold').onclick = () => folded.add('fold');
+  $('tab-castle').onclick = () => tab(false, false); $('tab-army').onclick = () => tab(true, false); $('tab-farm').onclick = () => tab(false, true);
   $('scheme').onclick = () => { setFlat(!flat); if (flat) note(Battle.mode === 'battle' ? T('Круги ваши, ромбы враги. С белой каймой те, кто на стене') : T('Строить можно прямо здесь. Коричневая линия: обрыв. Стрелки: подъём. Штриховка: край карты, там не строят'), 5000); else hideNote(); };
   setXray(xray); $('xray').onclick = () => { setXray(!xray); note(xray ? T('Солдаты видны сквозь стены') : T('Контуры сквозь стены выключены'), 2500); };
   if (LOUD) setSound(Sound.on); $('sound').onclick = () => { setSound(!Sound.on); note(Sound.on ? T('Звук включён') : T('Звук выключен'), 2500); };
@@ -1390,8 +1443,20 @@ function panel() {
 
 // ---------------------------------------------------------------- подсказка и счётчик
 let noteTimer = 0;
-function note(text, ms) { const n = $('note'); n.textContent = text; n.classList.remove('off'); clearTimeout(noteTimer); if (ms) noteTimer = setTimeout(hideNote, ms); }
-function hideNote() { $('note').classList.add('off'); }
+function note(text, ms) { const n = $('note'); n.textContent = text; n.classList.remove('off', 'tip'); noting = true; clearTimeout(noteTimer); if (ms) noteTimer = setTimeout(hideNote, ms); }
+function hideNote() { noting = false; clearTimeout(noteTimer); const n = $('note'), t = tip(); n.classList.toggle('off', !t); n.classList.toggle('tip', !!t); if (t && n.firstChild?.data !== t) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.title = T('Больше не показывать'); b.setAttribute('aria-label', b.title); b.onclick = endTips; n.replaceChildren(t, b); } }
+// подсказки в первой игре: одна строка на месте обычных сообщений, следующая появляется, когда шаг сделан. Тому, кто уже играл, их нет
+const TIPS = 'zamok-tips'; let noting = false, led = false, tips = keep(TIPS) ? keep(TIPS) === 'on' : !keep(LAST) && !keep(BEST) && !Object.values(MAPS).some(m => keep(m.save));
+const setTips = on => { tips = on; try { localStorage.setItem(TIPS, on ? 'on' : 'off'); } catch (e) { /* памяти браузера нет */ } }, endTips = () => { setTips(false); hideNote(); }; setTips(tips);
+function tip() {
+  if (!tips || !opened || away) return ''; const own = Battle.squads.filter(q => !q.team && !q.royal), n = k => Castle.count(k);
+  if (Battle.mode === 'battle') { led = led || own.some(q => q.want || q.post != null || q.hunt); return led || Battle.result ? '' : T('Нажмите на свой отряд, потом туда, куда ему идти'); }
+  if (wave > 1) return T('Почините стены и пополните отряды. Поля кормят войско');
+  if (!n('K')) return T('Поставьте башню «С флагом». Её нельзя отдать врагу');
+  if (!n('g') || n('w') < 8) return T('Окружите её стеной и оставьте ворота');
+  if (!own.some(q => q.kind === 'archer' || q.kind === 'xbow')) return n('s') ? T('Наймите лучников и поставьте их на стену') : T('Поставьте у стены лестницу, чтобы лучники поднялись наверх');
+  return T('Красные значки показывают, откуда придёт враг. Начинайте бой');
+}
 let wasTall = null;
 function orient() {
   const tall = cssH > cssW * 1.1; if (tall === wasTall) return;
@@ -1405,7 +1470,7 @@ function count(dt) {
   if (secT < 1) return;
   const f = secN / secT; secT = secN = 0; if (++secs < 4) return;
   rates.push(f); if (rates.length > 10) rates.shift();
-  $('fps').textContent = Math.round(f); $('low').innerHTML = T`<i>${Battle.men.length} солдат, </i>мин. ${Math.round(Math.min(...rates))}`;
+  $('fps').textContent = Math.round(f); $('low').textContent = T`мин. ${Math.round(Math.min(...rates))}`;
   tune(f);
 }
 // Мало кадров: рисуем чуть менее густо, шагами по десятой. Не помогло, значит дело не в точках, возвращаем как было.
@@ -1471,7 +1536,7 @@ let common = null, opened = false;
 function welcome() {
   const first = !opened; opened = true; if (first) panel(); else { refit(); showPlan(); }
   away = false; guard(true); $('load').classList.add('off'); $('stat').hidden = false; orient(); if (first) requestAnimationFrame(frame); else { rates.length = 0; secs = 0; }
-  if (fresh) note(T('Пустая земля и 1000 золота. Начните с башни с флагом'), 6000);
+  if (tips) hideNote(); else if (fresh) note(T('Пустая земля и 1000 золота. Начните с башни с флагом'), 6000);
 }
 function failed(e) {
   console.error(e); $('load').classList.remove('off', 'pick');
