@@ -9,7 +9,7 @@ const FILES = {
 "battle.js": "f942403d13176ad0",
 "blur.js": "f2d068157345fa28",
 "castle.js": "4afd2cf3cd96242e",
-"game.js": "bf1e0c7b88192240",
+"game.js": "daca453269ce8b91",
 "holm-00.pack": "123e8e71ebe3a948",
 "holm-01.pack": "037e0f22c38bd384",
 "holm-02.pack": "e2776933884c4670",

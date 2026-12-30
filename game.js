@@ -84,11 +84,11 @@ const dark = (x, y, z) => (z > groundZ(x, y) + 1 || sunlit(x, y)) && Castle.shad
 const ear = () => [cssW / 2 / cam.z, .3 + .7 * Math.min(1, Math.max(0, Math.log(cam.z / minZ) / Math.log(4)))];
 const LOUD = typeof Sound !== 'undefined';   // без sound.js игра идёт молча, кнопки нет
 const TROOPS = LOUD && true;                   // звук при выборе отряда и приказе. Убрать только его: false вместо true
-let humAt = 0, met = false;                    // met: в этом бою враг уже дошёл до обороны
+const BIRDS = .04; let humAt = 0, met = false, fray = -99;                    // met: в этом бою враг уже дошёл до обороны
 function sounds() {
   const list = Battle.heard(); if (!LOUD || !Sound.on) return;
-  if (Battle.mode !== 'battle') { if (Math.abs(clock - humAt) > .25) { humAt = clock; Sound.hum('~crowd', 0); Sound.hum('~clash', 0); Sound.hum('~birds', .07); } return; }      // мирное время: тихие птицы
-  const [R, near] = ear();
+  if (Battle.mode !== 'battle') { if (Math.abs(clock - humAt) > .25) { humAt = clock; Sound.hum('~crowd', 0); Sound.hum('~clash', 0); Sound.hum('~birds', BIRDS); } return; }      // мирное время: тихие птицы
+  const [R, near] = ear(); if (list.length) fray = clock;      // бьются или стреляют: птицы едва слышны (в рубке молчат) и возвращаются, когда шесть секунд тихо
   if (!met && list.some(l => l[0] === 'sword' || l[0] === 'shield' || l[0] === 'bow')) { met = true; Sound.play('call', .5, .4); }      // приступ начался
   if (Math.abs(clock - humAt) > .25) { humAt = clock; roar(R, near); }
   for (const [k, x, y, vol] of list) { const u = toU(x, y) - cam.u, v = toV(x, y, groundZ(x, y)) - cam.v; Sound.play(k === 'crack' && vol > 1 ? 'stone' : k, Math.hypot(u, v) / R, u / R, near, Math.min(1, vol)); }      // выбитые ворота грохочут, как камень
@@ -100,7 +100,7 @@ function roar(R, near) {
     const u = toU(m.x, m.y) - cam.u, v = toV(m.x, m.y, 0) - cam.v, k = 1 / (1 + (u * u + v * v) / (R * R) * .5); crowd += k * (fights ? 2 : 1); if (fights) clash += k;
   }
   const heat = Math.min(1, clash / 6);
-  Sound.hum('~birds', .07 * (1 - heat)); Sound.hum('~crowd', heat * .34 * Math.sqrt(Math.min(1, crowd / 90)) * (.65 + .35 * near)); Sound.hum('~clash', .34 * Math.sqrt(Math.min(1, clash / 26)) * (.6 + .4 * near)); tramp(walkers, heat, R, near);
+  Sound.hum('~birds', heat ? 0 : BIRDS * (clock - fray < 6 ? .3 : .8)); Sound.hum('~crowd', heat * .34 * Math.sqrt(Math.min(1, crowd / 90)) * (.65 + .35 * near)); Sound.hum('~clash', .34 * Math.sqrt(Math.min(1, clash / 26)) * (.6 + .4 * near)); tramp(walkers, heat, R, near);
 }
 // враг идёт, а схватки ещё нет: птицы, скрип едущих машин, латы, изредка команда голосом или рожком издали. Всё вразнобой, без петли
 const pacing = { seen: -9 }, spots = new WeakMap();
@@ -767,7 +767,7 @@ function drawBars(fade, what, one) {
   // стрелы, застрявшие в мостике или в крыше тарана; с дальнего ската их не видно
   const stuck = (o, x, y, face, top) => { const c = Math.cos(face), s = Math.sin(face); for (const [u, v, w] of o.stuck || []) { if (o.engine && (c - s) * v > .1) continue; const X = x + c * u - s * v, Y = y + s * u + c * v, Z = top(v), a = w + face; shaft([X, Y, Z], [Math.cos(a) * .55, Math.sin(a) * .55, -.6], 0, true); } };
   // стрела: древко, наконечник, оперение. Полоска всегда повёрнута к зрителю, поэтому видна и тогда, когда летит вдоль экрана. size: длина в метрах, наименьшая длина в точках, ширина от длины
-  const SHAFT = [[2, 22, .16], [1.55, 18, .2], [4.1, 42, .145]];
+  const SHAFT = [[1.45, 17, .21], [1.15, 14, .26], [2.2, 24, .21]];
   const shaft = (p, d, k, dead) => {
     const [len, dot, wide] = SHAFT[k], L = Math.max(len, dot / cam.z), M = Math.hypot(...d) || 1, a = d.map((v, i) => p[i] - v / M * L), u = toU(p[0], p[1]) - toU(a[0], a[1]), v = toV(...p) - toV(...a), l = Math.hypot(u, v) || 1;
     add(a, p, -v / l * S2, v / l * S2, Math.max(len, dot / cam.z) * wide, 30 + k + (dead ? .4 : 0), -u / l / COS);
