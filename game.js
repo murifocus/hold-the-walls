@@ -15,6 +15,13 @@ const $ = id => document.getElementById(id);
 const GROUND = null;                                 // высота точки пути берётся из карты высот
 
 const view = $('view'), marks = $('marks');
+// холст лежит внутри слоя, который ловит касания: после сна телефона холст берётся новый, а касания остаются
+let pic = null;
+function easel() {
+  if (pic) { const e = gl && gl.getExtension('WEBGL_lose_context'); if (e && !gl.isContextLost()) e.loseContext(); pic.remove(); }
+  const c = pic = document.createElement('canvas'); view.prepend(c);
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c === pic) G = null; }); c.addEventListener('webglcontextrestored', () => { if (c === pic) revive(); });
+}
 let gl, cssW = 1, cssH = 1, dpr = 1, minZ = 1, maxZ = 1;
 const cam = { u: toU(-4, 12), v: toV(-4, 12, 6), z: 0 };   // z: CSS-пикселей на метр
 
@@ -39,7 +46,7 @@ function resize() {
   cssW = Math.max(1, view.clientWidth); cssH = Math.max(1, view.clientHeight);
   // 2.5 точки на пиксель: на экране с плотностью 3 разницы не видно, а рисовать на треть меньше
   dpr = Math.min(window.devicePixelRatio || 1, 2.5) * quality;
-  view.width = Math.round(cssW * dpr); view.height = Math.round(cssH * dpr);
+  const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr); if (pic.width !== w || pic.height !== h) { pic.width = w; pic.height = h; }
   minZ = Math.max(cssW / MAPW, cssH / MAPH);
   maxZ = Math.max(minZ * 3.4, 50 / (window.devicePixelRatio || 1));
   // компьютер и планшет: даже когда видна вся карта, солдат крупнее, чем на телефоне вблизи. Человечков там не прячем
@@ -336,7 +343,7 @@ const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 // часть карты, где стоят постройки, в пикселях подробной картинки
 const BUILT = { x: 0, y: 0, w: 5632, h: 3072 }, SHADE = { x0: 0, y0: 0, x1: 5632, y1: 3072 };      // строить можно на всей карте
 async function setupGL() {
-  gl = view.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+  gl = pic.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('webgl2');
   const g = { tile: program(TILE_VS, TILE_FS), man: program(MAN_VS, MAN_FS), bar: program(BAR_VS, BAR_FS), eng: program(ENG_VS, ENG_FS), barVao: gl.createVertexArray(), barBuf: gl.createBuffer(), ditchH: program(AREA_VS, DITCH_H_FS), partH: program(AREA_VS, PART_H_FS), copy: program(AREA_VS, COPY_FS), ground: program(AREA_VS, GROUND_FS), part: program(AREA_VS, PART_FS),
     ghost: program(GHOST_VS, GHOST_FS), grid: program(GRID_VS, GRID_FS), sheet: program(GRID_VS, SHEET_FS), sheetTex: gl.createTexture(), fbo: gl.createFramebuffer(), tiles: new Map(), spare: {}, job: null, empty: gl.createVertexArray(), vao: gl.createVertexArray(), buf: gl.createBuffer() };
@@ -1471,7 +1478,14 @@ function count(dt) {
   const f = secN / secT; secT = secN = 0; if (++secs < 4) return;
   rates.push(f); if (rates.length > 10) rates.shift();
   $('fps').textContent = Math.round(f); $('low').textContent = T`мин. ${Math.round(Math.min(...rates))}`;
-  tune(f);
+  tune(f); vigil();
+}
+// пока идёт бой, экран сам не гаснет
+let lamp = null;
+function vigil() {
+  const on = Battle.mode === 'battle' && !Battle.result; if (!navigator.wakeLock) return;
+  if (on && !lamp) { lamp = {}; navigator.wakeLock.request('screen').then(l => { lamp = l; l.addEventListener('release', () => { lamp = null; }); }).catch(() => {}); }
+  else if (!on && lamp) { if (lamp.release) lamp.release().catch(() => {}); lamp = null; }
 }
 // Мало кадров: рисуем чуть менее густо, шагами по десятой. Не помогло, значит дело не в точках, возвращаем как было.
 const DENSE = [1, .9, .8, .7]; let level = 0, held = 0, tried = null, good = 0, ups = 0;
@@ -1488,13 +1502,15 @@ function tune(f) {
 let last = 0, clock = 0, pace = 32e3, most = 8e4, usual = 1 / 60;
 function draw() {
   const far = cam.z / minZ, near = smooth(1.18, 1.36, far), show = flat ? 1 : 1 - near, men = flat ? 0 : big ? 1 : near;
-  gl.viewport(0, 0, view.width, view.height);
+  gl.viewport(0, 0, pic.width, pic.height);
   drawMap(clock); drawPlan();
   if (flat && Battle.mode === 'battle') drawBars(1, 4); else if (flat) drawMen(big ? 1 : near); else { drawBars(1, 3); drawBars(men, 0); ghosts10 = shades(); drawBars(1, 2); drawMen(.68, ghosts10); for (const b of ghostBows()) drawEngine(b, .72); drawMen(men); drawBars(men, 1); }
   drawMarks(show); drawFlags(); drawSide(); placeAsk();
 }
+const NAP = 15e3; let wall = 0, hid = false;      // игра была не на экране дольше: телефон спал или её свернули
+document.addEventListener('visibilitychange', () => { if (document.hidden) hid = true; });
 function frame(t) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); const now = Date.now(), nap = hid && now - wall > NAP; wall = now; hid = false; if (nap && !away) { last = t; revive(); return; }
   const real = Math.min(1, (t - last) / 1000 || 0), dt = Math.min(.05, real); last = t;
   if (!G || away || !$('leave').hidden) return;      // пока игра спрашивает про выход, бой стоит
   frameNo++; clock += dt; steer(dt); march(dt); hud();
@@ -1502,7 +1518,7 @@ function frame(t) {
   usual += (Math.min(real, .1) - usual) * .05;
   if (G.job && real > .021 && real > usual * 1.3) { most = Math.max(16e3, pace * .6); pace = Math.max(12e3, pace * .5); } else pace = Math.min(Battle.mode === 'battle' ? Math.min(most, 4e4) : most, pace * 1.15);
   if (!work(Castle.has('m') ? pace * .5 : pace)) { pace = 32e3; most = Math.min(8e4, most * 1.002); }
-  draw(); if (real < 1) count(real);
+  if (real < 1) count(real); draw();      // счётчик может поменять размер холста, а это стирает его: рисуем после, иначе мелькает чёрный кадр
 }
 // вся карта и замок готовятся под заставкой, во время игры остаётся только показывать готовое
 async function warm() {
@@ -1524,6 +1540,7 @@ function choice() {
 }
 // загрузить карту id и поставить на неё её замок
 async function enter(id, castle) {
+  if (reviving) await reviving;
   map = id; const dir = MAPS[id].dir, rest = ['base', 'height']; LV.forEach((L, l) => { for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) { rest.push(`m${l}-${x}-${y}`); delete files[`m${l}-${x}-${y}`]; } });
   total += rest.length * 2 - 2 + (dir ? 1 : 0); progress(0);
   const own = dir ? blob(dir + 'ground.json').then(b => b.text()).then(t => { progress(1); return JSON.parse(t); }) : null;
@@ -1560,7 +1577,7 @@ $('quit').onclick = () => { $('leave').hidden = true; if (Battle.mode === 'battl
 guard(false);                            // страницу перезагрузили посреди игры: теперь открыто меню
 async function start(state) {
   given = state; try {
-    resize(); const first = ['soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel', 'lodka', 'lager', ...Object.keys(Castle.KINDS).filter(k => k !== 'a').concat(Battle.KINDS).map(icon)];
+    easel(); resize(); const first = ['soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel', 'lodka', 'lager', ...Object.keys(Castle.KINDS).filter(k => k !== 'a').concat(Battle.KINDS).map(icon)];
     total = first.length + 3; common = Promise.all([blob('ground.json').then(b => b.text()).then(t => { land0 = JSON.parse(t); progress(1); }), ...first.map(n => get(n))]); common.catch(() => {});
     // обновление на ходу возвращает на ту же карту, если на ней был замок, иначе в меню; адрес с #skala открывает её сразу
     const told = state && state.castle && (state.map || 'holm') || location.hash.slice(1), { id, anew } = MAPS[told] ? { id: told } : await choice(); if (anew) forget(id);
@@ -1569,13 +1586,14 @@ async function start(state) {
   } catch (e) { failed(e); }
 }
 new ResizeObserver(() => { if (G && !away) { resize(); orient(); if ($('ask').hidden === false) showPlan(); draw(); } }).observe(view);
-view.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });
-// телефон был заблокирован и забрал память видеокарты: рисуем карту и замок заново, а бой ждёт, пока всё не готово
-view.addEventListener('webglcontextrestored', async () => {
+// Телефон спал. iPhone после этого отдаёт видеокарту и звук такими, что игра ползёт до перезапуска. Берём новый холст и новый звук,
+// рисуем карту и замок заново, а бой ждёт, пока всё не готово
+let reviving = null;
+const revive = () => reviving = reviving || (async () => {
   const was = away; away = true; if (!was) note(T('Загружаю карту…'));
-  try { await setupGL(); await warm(); } catch (e) { console.error(e); }
-  if (!was) { away = false; hideNote(); rates.length = 0; }
-});
+  try { G = null; easel(); Sound.renew(); level = held = ups = good = 0; tried = null; quality = 1; resize(); await setupGL(); await warm(); } catch (e) { console.error(e); }
+  if (!was) { away = false; hideNote(); rates.length = 0; secs = 0; } reviving = null;
+})();
 const hot = null;                        // на своём сайте страницу на ходу никто не меняет
 // страница обновилась на ходу: новая версия получает место на карте и замок. В меню и пока игра грузится, замка ещё нет: дальше идёт то, что передали нам
 if (hot && hot.snapshot) hot.snapshot(() => away ? given || {} : { map, cam: { u: cam.u, v: cam.v }, far: cam.z / minZ, castle: saved ? state() : null });

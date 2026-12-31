@@ -30,7 +30,7 @@ const Sound = (() => {
   }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else wake(); });
-  const ready = () => on && buf && ctx.state === 'running';
+  const ready = () => on && buf && ctx && ctx.state === 'running';
   function pan(node, side, to) { if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, side * .75)); node.connect(p); node = p; } node.connect(to); return node; }
   // k: что, far: расстояние от середины экрана (1: край), side: слева -1, справа 1, near: приближение 0..1
   function play(k, far = 0, side = 0, near = 1, vol = 1, wait = 0) {
@@ -51,6 +51,8 @@ const Sound = (() => {
   function hush(k) { const h = hums[k]; delete hums[k]; h.G.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => { for (const [s, p] of h.src) { try { s.stop(); } catch (e) { /* уже стоит */ } s.disconnect(); p.disconnect(); } h.G.disconnect(); }, 2500); }
   // стройка: какие работы и на скольких клетках. Полоса стены звучит несколькими ударами, а не одним на клетку
   function make(kinds, cells) { let at = 0; const n = Math.min(4, 1 + cells / 3 | 0); for (const k of kinds) for (let i = 0; i < (k === 'lay' ? n : 1); i++) { play(k, 0, Math.random() * .6 - .3, 1, 1, at); at += .3 + Math.random() * .12; } }
+  // после сна телефона: прежний звук закрываем, новый откроет первое же касание
+  function renew() { if (!ctx) return; ctx.close().catch(() => {}); ctx = null; ends = []; clearTimeout(idle); for (const o of [last, hums]) for (const k in o) delete o[k]; }
   function turn(v) { on = v; try { localStorage.setItem('zamok-sound', on ? '1' : '0'); } catch (e) { /* выбор проживёт до закрытия страницы */ } if (on) wake(); else if (ctx) ctx.suspend().catch(() => {}); }
-  return { play, hum, make, turn, HOW, get on() { return on; }, get state() { return [ctx && ctx.state, !!buf, +lead.toFixed(4), ends.filter(e => ctx && e > ctx.currentTime).length, Object.keys(hums).map(k => k + hums[k].v.toFixed(3)).join()]; }, get ctx() { return ctx; }, get out() { return out; }, get end() { return end; } };
+  return { play, hum, make, turn, renew, HOW, get on() { return on; }, get state() { return [ctx && ctx.state, !!buf, +lead.toFixed(4), ends.filter(e => ctx && e > ctx.currentTime).length, Object.keys(hums).map(k => k + hums[k].v.toFixed(3)).join()]; }, get ctx() { return ctx; }, get out() { return out; }, get end() { return end; } };
 })();
