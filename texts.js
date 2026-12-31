@@ -180,6 +180,8 @@ const EN = {
   "Сначала поставьте башню с флагом: её и надо защитить": "Place the keep first: that is what you defend",
   "Наймите хотя бы один отряд: выберите «Войско»": "Hire at least one squad: open Army",
   "Стена пробита. Ближние отряды бегут к пролому": "The wall is breached. Nearby squads run to the gap",
+  "Бой продолжается с того же места": "The battle continues where it stopped",
+  "Телефон закрыл игру во время боя. Замок и войско целы, начните бой снова": "Your phone closed the game during the battle. Castle and army are intact, start the battle again",
   "Враг понял, что здесь его бьют. Он отходит и ударит иначе": "The enemy sees this spot is deadly. They fall back to strike another way",
   "Враг потерял здесь отряд и ищет другое место": "The enemy lost a squad here and looks for another way",
   "Враг понял, что замок не взять, и бежит с поля": "The enemy sees the castle will not fall and flees the field",

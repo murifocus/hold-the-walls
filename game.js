@@ -17,8 +17,13 @@ const GROUND = null;                                 // высота точки 
 const view = $('view'), marks = $('marks');
 // холст лежит внутри слоя, который ловит касания: после сна телефона холст берётся новый, а касания остаются
 let pic = null;
+const wipe = () => {
+  const c = pic, g = G; pic = G = null; if (!c) return;      // память видеокарты отдаём сразу и явно, не дожидаясь уборки браузера
+  if (g && !gl.isContextLost()) for (const t of [...Object.values(g).flat(), ...Object.values(g.spare).flat(), ...[...g.tiles.values()].flatMap(t => [t.clean, t.baked])]) if (t instanceof WebGLTexture) gl.deleteTexture(t);
+  const e = gl && gl.getExtension('WEBGL_lose_context'); if (e && !gl.isContextLost()) e.loseContext(); c.width = c.height = 1; c.remove();
+};
 function easel() {
-  if (pic) { const e = gl && gl.getExtension('WEBGL_lose_context'); if (e && !gl.isContextLost()) e.loseContext(); pic.remove(); }
+  wipe();
   const c = pic = document.createElement('canvas'); view.prepend(c);
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c === pic) G = null; }); c.addEventListener('webglcontextrestored', () => { if (c === pic) revive(); });
 }
@@ -46,7 +51,7 @@ function resize() {
   cssW = Math.max(1, view.clientWidth); cssH = Math.max(1, view.clientHeight);
   // 2.5 точки на пиксель: на экране с плотностью 3 разницы не видно, а рисовать на треть меньше
   dpr = Math.min(window.devicePixelRatio || 1, 2.5) * quality;
-  const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr); if (pic.width !== w || pic.height !== h) { pic.width = w; pic.height = h; }
+  const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr); if (pic && (pic.width !== w || pic.height !== h)) { pic.width = w; pic.height = h; }
   minZ = Math.max(cssW / MAPW, cssH / MAPH);
   maxZ = Math.max(minZ * 3.4, 50 / (window.devicePixelRatio || 1));
   // компьютер и планшет: даже когда видна вся карта, солдат крупнее, чем на телефоне вблизи. Человечков там не прячем
@@ -349,20 +354,16 @@ async function setupGL() {
     ghost: program(GHOST_VS, GHOST_FS), grid: program(GRID_VS, GRID_FS), sheet: program(GRID_VS, SHEET_FS), sheetTex: gl.createTexture(), fbo: gl.createFramebuffer(), tiles: new Map(), spare: {}, job: null, empty: gl.createVertexArray(), vao: gl.createVertexArray(), buf: gl.createBuffer() };
   const basePic = await bitmap(files.base);
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 5632) throw new Error('webgl2');
-  const [h, s, pi, pd, ki, kd, ri, rd, en, ba, tb, fo, fod, fa, fad, wo, wod, hi, hid, ya, yad, sw, bf, ml, mld, wl, bo, lg] = await Promise.all(['height', 'soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel', 'lodka', 'lager'].map(n => image(files[n])));
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  g.hgt = texture(h, gl.NEAREST, true);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  g.men = texture(s, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+  // картинки по одной: все сразу распакованные занимают больше 400 МБ, и телефон закрывает игру. data: не цвет, а числа, rg: по два на точку
+  const put = async (name, data, rg) => {
+    const p = await image(files[name]); gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !data); const t = texture(p, data ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR, data && !rg);
+    if (rg) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, p); if (!data) gl.generateMipmap(gl.TEXTURE_2D); t.size = [p.naturalWidth, p.naturalHeight]; p.src = ''; return t;
+  };
+  g.hgt = await put('height', true); g.men = await put('soldiers');
+  for (const [k, n] of [['engines', 'engines'], ['bal', 'ballista'], ['treb', 'trebuchet'], ['sow', 'sow'], ['belfry', 'belfry'], ['wheel', 'wheel'], ['boat', 'lodka'], ['lager', 'lager']]) { g[k] = await put(n); g[k === 'engines' ? 'engSize' : k + 'Size'] = g[k].size; }
+  g.img = []; g.info = []; g.size = []; for (const n of ['parts', 'keep', 'ruins', 'forest', 'farm', 'works', 'high', 'yard', 'mill']) { const t = await put(n); g.img.push(t); g.size.push(t.size); g.info.push(await put(n + '-z', true, true)); }
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  g.engines = texture(en, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.engSize = [en.naturalWidth, en.naturalHeight]; g.bal = texture(ba, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.balSize = [ba.naturalWidth, ba.naturalHeight]; g.treb = texture(tb, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.trebSize = [tb.naturalWidth, tb.naturalHeight]; g.sow = texture(sw, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.sowSize = [sw.naturalWidth, sw.naturalHeight]; g.belfry = texture(bf, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.belfrySize = [bf.naturalWidth, bf.naturalHeight]; g.wheel = texture(wl, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.wheelSize = [wl.naturalWidth, wl.naturalHeight]; g.boat = texture(bo, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.boatSize = [bo.naturalWidth, bo.naturalHeight]; g.lager = texture(lg, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); g.lagerSize = [lg.naturalWidth, lg.naturalHeight];
-  g.img = [pi, ki, ri, fo, fa, wo, hi, ya, ml].map(p => { const t = texture(p, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); return t; });
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  g.info = [pd, kd, rd, fod, fad, wod, hid, yad, mld].map(p => {
-    const t = texture(p, gl.NEAREST, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, p); return t;
-  });
-  g.size = [pi, ki, ri, fo, fa, wo, hi, ya, ml].map(p => [p.naturalWidth, p.naturalHeight]);
   g.top = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.top);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, Castle.S, Castle.SH);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -1028,7 +1029,13 @@ function fly(q) { flight = { q, t: 0, u: cam.u, v: cam.v, z: cam.z, to: minZ * 2
 // мышью часто нажимают на ходу: короткое нажатие с небольшим сдвигом это нажатие, а не сдвиг карты. ms: короче скольких миллисекунд, far: ближе скольких точек, slack: на столько можно сдвинуть при любом нажатии
 const CLICK = { ms: 300, far: 30, slack: 10 }; let press = null;
 const hand = on => view.classList.toggle('drag', on);      // рука видна, только пока карту тянут
+// Телефон иногда не сообщает, что палец убрали (системный жест, сон, поворот). Забытый палец превращал сдвиг в щипок, поэтому лишние забываем:
+// когда опустился первый палец, когда на экране не осталось ни одного и когда игра ушла с экрана
+function letAll() { if (!touch.size) return; touch.clear(); press = null; glide = { x: 0, y: 0 }; hand(false); if (stroke) { Castle.restore(stroke.base); stroke = null; showPlan(); } }
+for (const n of ['touchend', 'touchcancel']) window.addEventListener(n, e => { if (!e.touches.length) letAll(); });
+for (const [o, n] of [[window, 'blur'], [window, 'pagehide'], [window, 'orientationchange'], [document, 'visibilitychange']]) o.addEventListener(n, letAll);
 view.addEventListener('pointerdown', e => {
+  if (e.isPrimary) letAll();
   press = e.pointerType === 'mouse' && !touch.size ? { t: e.timeStamp, x: e.clientX, y: e.clientY, u: cam.u, v: cam.v, far: 0 } : null;
   view.setPointerCapture(e.pointerId); touch.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   glide = { x: 0, y: 0 }; flight = null; if (touch.size === 1) { moved = 0; grab = null; if (Battle.mode === 'battle' && !chosen) { const q = markAt(e.clientX, e.clientY); grab = q ? q.team ? null : q : instead() && !flat ? null : manAt(e.clientX, e.clientY, 44); } } else { moved = 99; if (stroke) { Castle.restore(stroke.base); stroke = null; showPlan(); } } hideNote();
@@ -1475,11 +1482,24 @@ let secT = 0, secN = 0, secs = 0; const rates = [];
 function count(dt) {
   secT += dt; secN++;
   if (secT < 1) return;
-  const f = secN / secT; secT = secN = 0; if (++secs < 4) return;
+  const f = secN / secT; secT = secN = 0; sleepy(f); if (++secs < 4) return;
   rates.push(f); if (rates.length > 10) rates.shift();
   $('fps').textContent = Math.round(f); $('low').textContent = T`мин. ${Math.round(Math.min(...rates))}`;
   tune(f); vigil();
 }
+// Идёт бой, а игру свернули: бой записывается целиком. Если телефон за это время закроет игру, она откроется сразу здесь и продолжит
+const WAR = 'zamok-war'; let war_ = false, cellar = null;
+const open_ = () => new Promise((ok, no) => { const r = indexedDB.open(WAR, 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function vault(how, act) {      // запись держим открытой: когда игру сворачивают, времени мало. Телефон мог закрыть её сам, тогда открываем снова
+  for (let k = 0; ; k++) try { const db = await (cellar = cellar || open_()); return await new Promise((ok, no) => { const t = db.transaction('b', how), q = act(t.objectStore('b')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); } catch (e) { cellar = null; if (k) throw e; }
+}
+const FORM = () => Object.keys(Battle.pack()).join() + Object.keys(Castle.pack()).join();
+function stash() { if (Battle.mode !== 'battle' || Battle.result || away && !reviving) return; vault('readwrite', b => b.put({ form: FORM(), map, wave, burnt, cam: { u: cam.u, v: cam.v, far: cam.z / minZ }, castle: Castle.pack(), battle: Battle.pack() }, 'war')).catch(e => console.warn('бой не записан', e)); }
+async function unstash() {
+  const o = await vault('readonly', b => b.get('war')).catch(() => null); if (!o || o.map !== map || o.wave !== wave || o.form !== FORM()) return false;
+  Castle.unpack(o.castle); Battle.unpack(o.battle); burnt.clear(); for (const c of o.burnt) burnt.add(c); Object.assign(cam, { u: o.cam.u, v: o.cam.v }); cam.z = o.cam.far * minZ; limit(); met = war_ = true; document.body.classList.add('war'); return true;
+}
+function inWar() { const on = Battle.mode === 'battle' && !Battle.result; if (on === war_) return; war_ = on; vault('readwrite', b => b.delete('war')).catch(() => {}); try { if (on) localStorage.setItem(WAR, map); else localStorage.removeItem(WAR); } catch (e) { /* памяти браузера нет */ } }
 // пока идёт бой, экран сам не гаснет
 let lamp = null;
 function vigil() {
@@ -1507,10 +1527,13 @@ function draw() {
   if (flat && Battle.mode === 'battle') drawBars(1, 4); else if (flat) drawMen(big ? 1 : near); else { drawBars(1, 3); drawBars(men, 0); ghosts10 = shades(); drawBars(1, 2); drawMen(.68, ghosts10); for (const b of ghostBows()) drawEngine(b, .72); drawMen(men); drawBars(men, 1); }
   drawMarks(show); drawFlags(); drawSide(); placeAsk();
 }
-const NAP = 15e3; let wall = 0, hid = false;      // игра была не на экране дольше: телефон спал или её свернули
-document.addEventListener('visibilitychange', () => { if (document.hidden) hid = true; });
+// Игру свернули: бой записан. Вернулись, и картинка цела: играем дальше сразу. Заново её готовим, только если телефон её отобрал
+// или если после возвращения кадров четыре секунды подряд меньше DROP от прежнего (так бывает на iPhone после сна)
+const DROP = .4; let doze = null;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; stash(); if (rates.length && !doze) doze = { f: rates.reduce((a, b) => a + b, 0) / rates.length, n: 0, bad: 0 }; });
+function sleepy(f) { if (!doze) return; doze.bad = f < doze.f * DROP ? doze.bad + 1 : 0; if (doze.bad > 3) { doze = null; revive(); } else if (++doze.n > 20) doze = null; }
 function frame(t) {
-  requestAnimationFrame(frame); const now = Date.now(), nap = hid && now - wall > NAP; wall = now; hid = false; if (nap && !away) { last = t; revive(); return; }
+  requestAnimationFrame(frame);
   const real = Math.min(1, (t - last) / 1000 || 0), dt = Math.min(.05, real); last = t;
   if (!G || away || !$('leave').hidden) return;      // пока игра спрашивает про выход, бой стоит
   frameNo++; clock += dt; steer(dt); march(dt); hud();
@@ -1518,7 +1541,7 @@ function frame(t) {
   usual += (Math.min(real, .1) - usual) * .05;
   if (G.job && real > .021 && real > usual * 1.3) { most = Math.max(16e3, pace * .6); pace = Math.max(12e3, pace * .5); } else pace = Math.min(Battle.mode === 'battle' ? Math.min(most, 4e4) : most, pace * 1.15);
   if (!work(Castle.has('m') ? pace * .5 : pace)) { pace = 32e3; most = Math.min(8e4, most * 1.002); }
-  if (real < 1) count(real); draw();      // счётчик может поменять размер холста, а это стирает его: рисуем после, иначе мелькает чёрный кадр
+  if (real < 1) count(real); if (!G) return; draw(); inWar();      // счётчик может поменять размер холста, а это стирает его: рисуем после, иначе мелькает чёрный кадр
 }
 // вся карта и замок готовятся под заставкой, во время игры остаётся только показывать готовое
 async function warm() {
@@ -1580,18 +1603,26 @@ async function start(state) {
     easel(); resize(); const first = ['soldiers', 'parts', 'parts-z', 'keep', 'keep-z', 'ruins', 'ruins-z', 'engines', 'ballista', 'trebuchet', 'forest', 'forest-z', 'farm', 'farm-z', 'works', 'works-z', 'high', 'high-z', 'yard', 'yard-z', 'sow', 'belfry', 'mill', 'mill-z', 'wheel', 'lodka', 'lager', ...Object.keys(Castle.KINDS).filter(k => k !== 'a').concat(Battle.KINDS).map(icon)];
     total = first.length + 3; common = Promise.all([blob('ground.json').then(b => b.text()).then(t => { land0 = JSON.parse(t); progress(1); }), ...first.map(n => get(n))]); common.catch(() => {});
     // обновление на ходу возвращает на ту же карту, если на ней был замок, иначе в меню; адрес с #skala открывает её сразу
-    const told = state && state.castle && (state.map || 'holm') || location.hash.slice(1), { id, anew } = MAPS[told] ? { id: told } : await choice(); if (anew) forget(id);
+    const torn = keep(WAR); try { localStorage.removeItem(WAR); } catch (e) { /* памяти браузера нет */ }
+    const told = state && state.castle && (state.map || 'holm') || MAPS[torn] && keep(MAPS[torn].save) && torn || location.hash.slice(1), { id, anew } = MAPS[told] ? { id: told } : await choice(); if (anew) forget(id);
     await enter(id, state && state.castle); if (state && state.castle && state.cam) { Object.assign(cam, state.cam); cam.z = state.far * minZ; limit(); } else look();
-    march(.001); await warm(); welcome();
+    const went = id === torn && await unstash(); if (went) { try { localStorage.setItem(WAR, map); } catch (e) { /* памяти браузера нет */ } rebuilt(); }
+    march(.001); await warm(); welcome(); if (went) { refit(); showPlan(); note(T('Бой продолжается с того же места'), 5000); } else if (id === torn) note(T('Телефон закрыл игру во время боя. Замок и войско целы, начните бой снова'), 9000);
   } catch (e) { failed(e); }
 }
 new ResizeObserver(() => { if (G && !away) { resize(); orient(); if ($('ask').hidden === false) showPlan(); draw(); } }).observe(view);
-// Телефон спал. iPhone после этого отдаёт видеокарту и звук такими, что игра ползёт до перезапуска. Берём новый холст и новый звук,
+// Телефон отобрал картинку или отдал такую, что игра ползёт. Берём новый холст и новый звук,
 // рисуем карту и замок заново, а бой ждёт, пока всё не готово
 let reviving = null;
 const revive = () => reviving = reviving || (async () => {
   const was = away; away = true; if (!was) note(T('Загружаю карту…'));
-  try { G = null; easel(); Sound.renew(); level = held = ups = good = 0; tried = null; quality = 1; resize(); await setupGL(); await warm(); } catch (e) { console.error(e); }
+  try {
+    Sound.renew(); level = held = ups = good = 0; tried = null; quality = 1;
+    for (let k = 0; k < 3; k++) {      // пока грузили, телефон мог уснуть снова: тогда ещё раз
+      wipe(); while (document.hidden) await new Promise(f => document.addEventListener('visibilitychange', f, { once: true }));
+      await new Promise(f => setTimeout(f, 250)); easel(); resize(); await setupGL(); await warm(); if (!gl.isContextLost()) break;      // прежняя картинка сначала освобождает память
+    }
+  } catch (e) { console.error(e); }
   if (!was) { away = false; hideNote(); rates.length = 0; secs = 0; } reviving = null;
 })();
 const hot = null;                        // на своём сайте страницу на ходу никто не меняет
