@@ -79,7 +79,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #tools button{display:grid;grid-template-rows:32px auto auto;justify-items:center;min-width:74px;padding:2px 5px 3px;border-radius:5px;background:none;line-height:1.1}
 #tools img{height:32px;width:46px;object-fit:contain;pointer-events:none}
 #tools span{font-size:13px;white-space:nowrap}
-#tools small{font-size:13px;color:#ffd77e;font-variant-numeric:tabular-nums}#tools small.cheap{color:#a5ea78}#tools small s{color:#d8c9a6;opacity:.6;font-size:.86em;margin-right:1px}#tools #tool-C span{letter-spacing:-.05em}#story{white-space:pre-line}
+#tools small{font-size:13px;color:#ffd77e;font-variant-numeric:tabular-nums}#tools small.cheap{color:#a5ea78}#tools small s{color:#d8c9a6;opacity:.6;font-size:.86em;margin-right:1px}#tools #tool-C span{letter-spacing:-.05em}
 #tools button[aria-pressed=true]{background:#7a5420}
 #tools button:disabled{opacity:.5;cursor:default}#tools button.locked img,#tools button.locked span{opacity:.5}#tools button.locked small{font-size:11px;color:#f0b49e}
 #ask{position:fixed;left:0;top:0;display:flex;gap:6px;align-items:center;pointer-events:none;will-change:transform}
@@ -103,7 +103,17 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 #wave{position:fixed;z-index:3;left:50%;top:30%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;display:grid;gap:6px;justify-items:center;border-radius:7px;background:rgba(22,17,11,.84);font-size:19px;white-space:nowrap;pointer-events:none;animation:seen 1.5s both}
 #wave[hidden]{display:none}#wave b{color:#ffb8a4}#wave span{display:flex;gap:3px;min-width:0}#wave svg{width:26px;height:31px;flex:0 1 26px;min-width:0}
 @keyframes seen{0%{opacity:0}12%,75%{opacity:1}100%{opacity:0}}
-#over{background:rgba(10,8,5,.35)}#over h2{margin:0 0 8px;font-size:23px;color:#ffe2a0}#over p{font-weight:500;font-size:16px}
+#over{background:rgba(10,8,5,.35);padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));z-index:4;grid-template:minmax(0,1fr)/minmax(0,1fr);place-content:stretch;place-items:center}
+/* итоги боя: кайма, заголовок шрифтом меню, строки «название … число»; листаются сами строки, кнопка всегда на виду */
+#over form{display:flex;flex-direction:column;width:min(400px,100%);max-width:none;max-height:100%;padding:12px 18px 14px;border:1px solid #8a6a35;outline:1px solid #8a6a35;outline-offset:-5px;background:linear-gradient(#32271a,#241c12);box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#over h2{flex:none;margin:0 0 8px;padding-bottom:7px;font:700 25px/1.1 Alg,"Alegreya Sans",serif;color:#ffe2a0;border-bottom:1px solid #6b5230}
+#story{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left;font-size:15.5px;line-height:1.3}#over #story div{display:block}
+#story h3{margin:0 0 2px;font:700 15px/1.3 Alg,"Alegreya Sans",serif;color:#d0a85f}#story section{margin-bottom:9px}#story ul{margin:0;padding:0;list-style:none}
+#story li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:1.5px 0;border-bottom:1px solid rgba(208,168,95,.16);font-weight:500}#story li small{display:block;font-size:13px;line-height:1.2;color:#c3b594}
+#story li b{flex:none;font-weight:700;font-variant-numeric:tabular-nums;color:#fff4d8}#story .pay b{color:#a5ea78}#story .due b{color:#ff9c86}#story .cost b{color:#ffd77e}
+#story footer{grid-column:1/-1}#story footer small{display:block;margin:0 0 3px;font-size:13.5px;font-weight:500;line-height:1.25;color:#d8c9a6;text-align:center}#story #captive{color:#ff9c86}#over form>div{flex:none;margin-top:9px}
+@media(min-width:600px){#over.won form{width:min(640px,100%)}#over.won #story{display:grid;grid-template:auto 1fr/1fr 1fr;gap:0 26px}#over.won #story>div{grid-area:1/2/3/3}#over.won #story footer{grid-area:2/1}#over.won #story footer small{text-align:left}}
+@media(max-height:480px){#over form{padding:9px 18px 11px}#over h2{margin-bottom:5px;padding-bottom:4px;font-size:22px}#story{font-size:15px;line-height:1.25}#story section{margin-bottom:5px}#story li{padding:1px 0}#over form>div{margin-top:6px}}
 @media(max-width:560px){#taking{top:62px}#note{top:62px;max-width:calc(100% - 24px)}.war #note{top:100px}}
 /* вертикально: сверху одна строка, а «Заново», вкладки и «Начать бой» внизу под большим пальцем */
 @media(max-aspect-ratio:10999/10000){
@@ -225,7 +235,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid #ffe2a0;outline-offse
 <div id="sure" hidden><form onsubmit="return false"><h2>How shall we start?</h2><p id="lose">Your current castle will be lost, and you will have 1000 gold again.</p><div class="pick"><button id="yes" type="button"><b>From scratch</b><span>Empty map and 1000 gold</span></button><button id="ready" type="button" hidden><b>Simple castle</b><span id="offer"></span></button></div><button id="no" type="button">Cancel</button></form></div>
 <div id="guide" role="dialog" aria-labelledby="guide-t" hidden><form onsubmit="return false"><h2 id="guide-t"></h2><button id="guide-x" type="button" aria-label="Close">✕</button><p id="guide-about"></p><div id="guide-list"></div></form></div>
 <div id="wave" role="status" hidden></div>
-<div id="over" hidden><form onsubmit="return false"><h2 id="verdict"></h2><p id="story"></p><div><button id="restart" type="button">Start from scratch</button><button id="ransom" type="button" hidden>Ransom the king</button><button id="retry" type="button">Replay</button></div></form></div>
+<div id="over" hidden><form onsubmit="return false"><h2 id="verdict"></h2><section id="story"></section><div><button id="restart" type="button">Start from scratch</button><button id="ransom" type="button" hidden>Ransom the king</button><button id="retry" type="button">Replay</button></div></form></div>
 <div id="leave" role="dialog" aria-labelledby="leave-t" hidden><form onsubmit="return false"><h2 id="leave-t"></h2><p></p><div><button id="quit" type="button"></button><button id="stay" type="button"></button></div></form></div>
 <div id="note" class="off"></div>
 <div id="load"><header><h1>Hold the Walls</h1></header><div id="msg">Loading the map…</div><div id="maps"></div><div id="bar"><i></i></div><button id="lang" type="button" aria-label="Language"><b>EN</b><i>RU</i></button></div>
