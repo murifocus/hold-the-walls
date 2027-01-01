@@ -12,11 +12,14 @@ const Sound = (() => {
     creak: [.15, .8, 1.5], mail: [.09, .35, 1.3], order: [.09, 12, 9], sign: [.07, 30, 9],
     // отряд: выбран, получил приказ. Возглас не чаще раза в шесть секунд
     gear: [.075, .4, 9], trot: [.1, 1, 9], aye: [.1, 6, 9] }, LIKE = { bolt: 'hurl', tar: 'flame' }, MOST = 16;
-  let ctx = null, out = null, end = null, dull = null, buf = null, lead = 0, load = null, ends = [], on = true, idle = 0; const last = {}, said = {}, hums = {};      // said: какой вариант звучал последним, подряд он не повторяется
+  let ctx = null, out = null, end = null, dull = null, buf = null, lead = 0, load = null, ends = [], on = true, idle = 0, stale = false, beat = null; const last = {}, said = {}, hums = {};      // said: какой вариант звучал последним, подряд он не повторяется
   try { on = localStorage.getItem('zamok-sound') !== '0'; } catch (e) { /* памяти браузера нет: звук включён */ }
   // iPhone разрешает звук только после нажатия, а после звонка или другой вкладки его надо разбудить снова
-  function wake() {
+  function wake(e) {
     if (!on || document.hidden) return;
+    // iPhone после сворачивания или звонка говорит «звук идёт», а сам молчит. Поэтому первое касание после возвращения открывает звук заново, и так же, если часы звука стоят дольше секунды
+    const now = performance.now(), tap = e && (!navigator.userActivation || navigator.userActivation.isActive);
+    if (tap && ctx) { if (stale || beat && now - beat[0] > 1000 && ctx.currentTime === beat[1]) renew(); else if (!beat || now - beat[0] > 1000) beat = [now, ctx.currentTime]; }
     if (!ctx) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* старый браузер */ }      // своя музыка не прерывается, бесшумный режим телефона слушается
@@ -29,7 +32,7 @@ const Sound = (() => {
     }).catch(() => { load = null; });
   }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else wake(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { stale = true; ctx.suspend().catch(() => {}); } else wake(); });
   const ready = () => on && buf && ctx && ctx.state === 'running';
   function pan(node, side, to) { if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, side * .75)); node.connect(p); node = p; } node.connect(to); return node; }
   // k: что, far: расстояние от середины экрана (1: край), side: слева -1, справа 1, near: приближение 0..1
@@ -51,8 +54,8 @@ const Sound = (() => {
   function hush(k) { const h = hums[k]; delete hums[k]; h.G.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => { for (const [s, p] of h.src) { try { s.stop(); } catch (e) { /* уже стоит */ } s.disconnect(); p.disconnect(); } h.G.disconnect(); }, 2500); }
   // стройка: какие работы и на скольких клетках. Полоса стены звучит несколькими ударами, а не одним на клетку
   function make(kinds, cells) { let at = 0; const n = Math.min(4, 1 + cells / 3 | 0); for (const k of kinds) for (let i = 0; i < (k === 'lay' ? n : 1); i++) { play(k, 0, Math.random() * .6 - .3, 1, 1, at); at += .3 + Math.random() * .12; } }
-  // после сна телефона: прежний звук закрываем, новый откроет первое же касание
-  function renew() { if (!ctx) return; ctx.close().catch(() => {}); ctx = null; ends = []; clearTimeout(idle); for (const o of [last, hums]) for (const k in o) delete o[k]; }
+  // прежний звук закрываем, новый откроет касание
+  function renew() { if (!ctx) return; ctx.close().catch(() => {}); ctx = null; stale = false; beat = null; ends = []; clearTimeout(idle); for (const o of [last, hums]) for (const k in o) delete o[k]; }
   function turn(v) { on = v; try { localStorage.setItem('zamok-sound', on ? '1' : '0'); } catch (e) { /* выбор проживёт до закрытия страницы */ } if (on) wake(); else if (ctx) ctx.suspend().catch(() => {}); }
   return { play, hum, make, turn, renew, HOW, get on() { return on; }, get state() { return [ctx && ctx.state, !!buf, +lead.toFixed(4), ends.filter(e => ctx && e > ctx.currentTime).length, Object.keys(hums).map(k => k + hums[k].v.toFixed(3)).join()]; }, get ctx() { return ctx; }, get out() { return out; }, get end() { return end; } };
 })();

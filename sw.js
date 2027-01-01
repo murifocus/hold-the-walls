@@ -6,7 +6,7 @@ const FILES = {
 "alegreya-sc-cyrillic-700-normal.woff2": "7666c74aee453c73",
 "alegreya-sc-latin-700-normal.woff2": "fc22e393105e3a03",
 "app.js": "8e2d695b976f5058",
-"battle.js": "bdfa84e158db7f49",
+"battle.js": "74429c039610b5bd",
 "blur.js": "f2d068157345fa28",
 "castle.js": "36c92ef4f05d127b",
 "game.js": "18aafd2f2c74848e",
@@ -57,7 +57,7 @@ const FILES = {
 "skala-00.pack": "02f2c55602451919",
 "skala-01.pack": "64fc403050dfeb36",
 "skala-02.pack": "44308475e483dade",
-"sound.js": "151f20f6764a9d13",
+"sound.js": "fd18da2606da2c82",
 "texts.js": "3227166d7f608467",
 "zvuki.mp3": "400847deeacb8e33"
 };
