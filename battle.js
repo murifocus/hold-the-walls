@@ -252,7 +252,7 @@ const Battle = (() => {
   // король. guards: сколько с ним телохранителей (первый несёт знамя); r: круг храбрости в метрах, в нём все дерутся как ветераны и никто не бежит; one: больше такой доли здоровья за один удар не теряет;
   // near и many: в плен берут, когда рядом столько врагов; hands: сколько ведут пленного, walk: с какой скоростью, back: с какой долей здоровья отбит; see: с какого расстояния враг его замечает, часть войска, что идёт на него, и не больше top отрядов;
   // flee: сколько секунд бегут, когда его не стало; hit, loss и chance: насколько после гибели слабее удар и пугливее люди; pay: доля награды, out: сколько волн без короля; price: выкуп, доля награды за волну
-  const ROYAL = { guards: 4, r: 24, one: .55, near: 4, many: 2, hands: 6, walk: 1.5, back: .4, see: 60, part: .25, top: 3, flee: 16, hit: .85, loss: .3, chance: .85, pay: .5, out: 2, price: .5 };
+  const ROYAL = { guards: 4, r: 16, one: .55, near: 4, many: 2, hands: 6, walk: 1.5, back: .4, see: 60, part: .25, top: 3, flee: 16, hit: .85, loss: .3, chance: .85, pay: .5, out: 2, price: .5 };
   // клич короля, раз за бой: рядом с ним дрогнул или потерял половину отряд, а враг ближе see метров. hit: во сколько раз сильнее бьют в круге, time: сколько секунд
   const CRY = { hit: 1.25, time: 20, see: 30 };
   const rankOf = xp => xp >= RANK[2].from ? 2 : xp >= RANK[1].from ? 1 : 0;
@@ -649,8 +649,8 @@ const Battle = (() => {
     k.bound = false; k.hp = STAT.king.hp * RANK[2].hp * ROYAL.back; for (const m of men) m.ward = false; fate = ''; const q = k.q; q.men.unshift(k); if (!squads.includes(q)) squads.push(q); q.hunt = null; k.home = [k.x, k.y, k.node]; k.perch = null; k.out = undefined; events.push({ freed: true });
     const c = plot(k.node % CELLS); if (c >= 0) { const r = send(q, c); if (typeof r === 'string') for (const m of q.men) if (!m.dead) order(m, m.home); }
   }
-  // стоит ли отряд рядом с королём; до боя тоже, чтобы было видно, кому он поможет
-  const bold = q => { const k = mode === 'battle' ? king : royal() && royal().men[0], m = k && !q.royal && free_(k) && q.men.find(m => !m.dead); return !!m && sub(m, k.x, k.y) < ROYAL.r; }, loud = () => !!call && clock - call.at < CRY.time;
+  // стоит ли рядом с королём хотя бы половина отряда; до боя тоже, чтобы было видно, кому он поможет
+  const bold = q => { const k = mode === 'battle' ? king : royal() && royal().men[0], on = k && !q.royal && free_(k) ? q.men.filter(m => !m.dead) : []; return on.length > 0 && on.filter(m => sub(m, k.x, k.y) < ROYAL.r).length * 2 >= on.length; }, loud = () => !!call && clock - call.at < CRY.time;
   function shout(k, near) { call = { x: k.x, y: k.y, at: clock }; if (!(k.act > 0)) { k.act = .6; k.struck = true; k.bow = false; } for (const q of near) if (q.back) { const c = q.back.c; q.back = null; send(q, c); } events.push({ call: true }); }
   // раз в полсекунды: кто в круге, кто из врагов идёт на короля, кто ведёт пленного
   function runRoyal(live, foes) {
@@ -698,7 +698,7 @@ const Battle = (() => {
   // свободное место не ближе room метров от занятых; wide: сколько ещё места нужно вокруг
   function pitch(side, cells, room, test) {
     const c = Math.cos(side.face), s = Math.sin(side.face); let best = null, d = 1e9;
-    for (const g of cells) { const x = cx(g), y = cy(g); if (taken2.some(t => hyp(t[0] - x, t[1] - y) < (t[2] + room) / 2) || test && !test(x, y)) continue; const a = (x - side.x) * c + (y - side.y) * s, b = (y - side.y) * c - (x - side.x) * s, w = Math.max(0, a) * 1.1 + Math.max(0, -a) * 3 + Math.abs(b) * .8 + tooNear(x, y) + damp(g) * 14; if (w < d) { d = w; best = g; } }
+    for (const g of cells) { const x = cx(g), y = cy(g); if (taken2.some(t => hyp(t[0] - x, t[1] - y) < (t[2] + room) / 2) || test && !test(x, y)) continue; const a = (x - side.x) * c + (y - side.y) * s, b = (y - side.y) * c - (x - side.x) * s, w = Math.max(0, a) * 1.1 + Math.max(0, -a) * 3 + Math.abs(b) * .8 + tooNear(x, y) + damp(g) * 14 + (mouth(x, y) ? 40 : 0); if (w < d) { d = w; best = g; } }
     const g = best === null ? side.n : best; taken2.push([cx(g), cy(g), room]); return [cx(g), cy(g), g];
   }
   let taken2 = [];
@@ -772,7 +772,7 @@ const Battle = (() => {
     const could = tower(false, 1), show = mind.shown || !wave ? 0 : could || tower(true, 1) ? 1 : tower(true, 2) ? 2 : 0; let first = true; engines = (wave ? army().engines : Object.keys(RULES.engines)).filter(k => k !== 'sow' || sap).map(k => { if (k !== 'belfry') return k; const it = first && show || could; first = false; return it ? k : 'catapult'; }).map((kind, i) => {
       const R = RULES.engines[kind], k = wave && mind.now === 'feint' ? 0 : i % from.length, e = from[k], c = Math.cos(e.face), s = Math.sin(e.face), across = (x, y) => (y - e.y) * c - (x - e.x) * s, ahead = (x, y) => (x - e.x) * c + (y - e.y) * s, F = fought + i;
       const want = kind === 'belfry' ? [11, i % 2 ? 12 : -12] : kind === 'sow' ? [10, i % 2 ? 9 : -9] : kind === 'ram' ? [12, 0] : kind === 'catapult' ? [8 + F % 3 * 5, (F % 2 ? -1 : 1) * (13 + F % 4 * 4)] : kind === 'ballista' ? [9, i % 2 ? 15 : -15] : [2, i % 2 ? 16 : -16]; let best = null, d = 1e9;
-      for (const g of room[k][1]) { const x = cx(g), y = cy(g); if (taken2.some(t => hyp(t[0] - x, t[1] - y) < 8.5)) continue; const w = hyp(ahead(x, y) - want[0], across(x, y) - want[1]) + damp(g) * 12 + (25 - airy(g)) * SNUG + (R.speed ? 0 : outOf(R.stand, x, y)); if (w < d) { d = w; best = g; } }
+      for (const g of room[k][1]) { const x = cx(g), y = cy(g); if (taken2.some(t => hyp(t[0] - x, t[1] - y) < 8.5)) continue; const w = hyp(ahead(x, y) - want[0], across(x, y) - want[1]) + damp(g) * 12 + (mouth(x, y) ? 30 : 0) + (25 - airy(g)) * SNUG + (R.speed ? 0 : outOf(R.stand, x, y)); if (w < d) { d = w; best = g; } }
       const g = best === null ? e.n : best, at = [cx(g), cy(g)]; taken2.push([...at, 9]);
       return tool(kind, e, at[0], at[1], g); }); for (const e of engines) if (e.R.first) e.rest = e.R.first;
     { const e = engines.find(e => e.kind === 'belfry'); if (e && show) { e.show = true; e.lean = show; } } for (const e of engines) { e.z = groundZ(e.x, e.y); if (e.kind === 'belfry') build(e); crewOf(e); }
@@ -891,7 +891,9 @@ const Battle = (() => {
     let most = 0; const all = on.size; for (const a of on) { on.delete(a); const list = [a]; for (let k = 0; k < list.length; k++) for (const d of DIR) { const b = near(list[k], d); if (on.delete(b)) list.push(b); } most = Math.max(most, list.length); }
     return most > all * .85;
   }
-  const airy = g => { let n = 0; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const b = near(g, [i, j]); if (b >= 0 && walk(b, 2)) n++; } return n; }, wide = g => airy(g) > 15 && passable(g), lane1 = g => airy(g) < 16;
+  // у въезда на мост никто надолго не встаёт: ни машина, ни отряд, ни конница
+  const mouth = (x, y) => cross.length > 0 && !!spanAt(x, y, 11);
+  const airy = g => { let n = 0; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const b = near(g, [i, j]); if (b >= 0 && walk(b, 2)) n++; } return n; }, wide = g => airy(g) > 15 && !mouth(cx(g), cy(g)) && passable(g), lane1 = g => airy(g) < 16;
   // узкая дорога, как мост на одну телегу: пока по ней едут навстречу или впереди уже двое, остальные ждут на просторе
   function queue_(e, x, y) {
     if (e.held > 60) return false; const g = cellOf(x + Math.cos(e.face) * 5, y + Math.sin(e.face) * 5); if (g < 0 || !lane1(g) || lane1(e.node)) return false; let n = 0;
@@ -1586,7 +1588,7 @@ const Battle = (() => {
       if (q.team) continue; const on = q.men.filter(m => !m.dead); if (!on.length) { q.back = null; continue; }
       if (q.back) { if (clock > q.back.at) { const c = q.back.c; q.back = null; send(q, c); } continue; }
       if (rides(q.kind) || q.royal || q.rank && !(gloom && q.rank < 2) || q.shook || on.some(m => isKeep(m.node)) || on.length < 2 || on.length > q.men.length * (1 - (gloom ? ROYAL.loss : FEAR.loss))) continue; q.shook = true;
-      const m = on[0], calm = squads.some(o => !o.team && o.rank === 2 && o.men.some(k => !k.dead && Math.abs(k.z - m.z) < 4 && sub(k, m.x, m.y) < FEAR.near)); if (rnd() > (gloom ? ROYAL.chance : calm ? FEAR.calm : FEAR.chance)) continue; if (on[0].brave) { kept++; events.push({ kept: q }); continue; }
+      const m = on[0], calm = squads.some(o => !o.team && o.rank === 2 && o.men.some(k => !k.dead && Math.abs(k.z - m.z) < 4 && sub(k, m.x, m.y) < FEAR.near)); if (rnd() > (gloom ? ROYAL.chance : calm ? FEAR.calm : FEAR.chance)) continue; if (bold(q)) { kept++; events.push({ kept: q }); continue; }
       if (flee(q, FEAR.away)) events.push({ fear: q });
     }
   }
@@ -2000,7 +2002,7 @@ const Battle = (() => {
   }
   // отряд идёт следом за своей ношей. Кто впереди, тот уступает ей дорогу; лежит на земле, все собираются вокруг. true: солдат ждёт ношу
   function trail(m, o, g, dt, v) {
-    if (!o || !o.q || !o.lead || m.bear === o) return false; const L = sub(m, o.x, o.y), c = cellOf(o.x, o.y), f = field(g, true);
+    if (!o || !o.q || !o.lead || m.bear === o || cross.length && spanAt(m.x, m.y, 8)) return false; const L = sub(m, o.x, o.y), c = cellOf(o.x, o.y), f = field(g, true);
     if (L < 8 ? (m.x - o.x) * Math.cos(o.lead.want) + (m.y - o.y) * Math.sin(o.lead.want) < -2.6 && o.up : f.dist[m.node] > (c < 0 ? 1e8 : f.dist[c])) return false;
     if (o.up) { if (L < 8) follow(m, f, dt, v * .4); else m.want = Math.atan2(o.y - m.y, o.x - m.x); return true; }
     if (L < 4.5) m.want = Math.atan2(o.y - m.y, o.x - m.x); else if (L < 9 && clear(m, o.x, o.y)) steer(m, o.x, o.y, dt, v); else if (c >= 0 && field(c, true).dist[m.node] < 1e8) follow(m, field(c, true), dt, v); else return false;
@@ -2162,6 +2164,21 @@ const Battle = (() => {
   }
   // мост и броды узкие: по ним идут посередине, а не по воде. cross: середина переправы вдоль экрана (r) и вглубь (d), w: её половина длины, half: половина ширины
   let cross = [];
+  // мост или брод рядом с точкой: q сам переход, a вдоль него от середины, e поперёк. more: насколько дальше его концов смотреть
+  function spanAt(x, y, more) { const r = (x - y) * Math.SQRT1_2 + 7.07, d = (x + y) * Math.SQRT1_2 + .8; for (const q of cross) if (Math.abs(r - q.r) < q.w + more && Math.abs(d - q.d) < 7) return { q, a: r - q.r, e: d - q.d }; return null; }
+  const onDeck = (x, y) => { const s = cross.length && spanAt(x, y, 0); return !!s && Math.abs(s.e) <= s.q.half; };
+  // ведёт ли дорога f из клетки n через мост и в какую сторону
+  function over(f, n) {
+    const was = (f.over || (f.over = new Map())).get(n); if (was !== undefined) return was; let c = n, q = null, a0 = 0, out = null;
+    for (let k = 0; k < 24 && c >= 0 && c < CELLS; k++, c = f.next[c]) { const s = spanAt(cx(c), cy(c), 1); if (s && !q && open[c] === '3') { q = s.q; const t = (cx(n) - cy(n)) * Math.SQRT1_2 + 7.07; a0 = t - q.r; } else if (!q && k > 4) break; if (q) { const a = (cx(c) - cy(c)) * Math.SQRT1_2 + 7.07 - q.r; if (Math.abs(a - a0) > 2.5) out = { q, dir: Math.sign(a - a0) }; if (open[c] !== '3') break; } }
+    f.over.set(n, out); return out;
+  }
+  // по мосту идут рядами во всю ширину, каждый по своей полосе. Ответ: куда шагать, или null, если мост уже позади или ещё далеко
+  function file(m, f) {
+    const o = over(f, m.node); if (!o) return null; const { q, dir } = o, a = ((m.x - m.y) * Math.SQRT1_2 + 7.07 - q.r) * dir; if (a > q.w + 1) return null;
+    const A = (a < -q.w - 1 ? 1 - q.w : a + 4) * dir, e = clamp(m.side / 2.1, -1, 1) * (q.half - .35), R = (q.r + A - 7.07) / Math.SQRT1_2, D = (q.d + e - .8) / Math.SQRT1_2, x = (R + D) / 2, y = (D - R) / 2;
+    return a > -q.w || clear(m, x, y) ? [x, y] : null;
+  }
   // lim: не дальше стольких метров за раз, чтобы стоящих мимо моста сдвигало плавно
   function ford(o, lim = 9) {
     const r = (o.x - o.y) * Math.SQRT1_2 + 7.07, d = (o.x + o.y) * Math.SQRT1_2 + .8;
@@ -2170,13 +2187,13 @@ const Battle = (() => {
   function shift(m, a, b) {               // сдвиг с учётом стен и краёв
     if (m.perch) return; const up = m.node >= CELLS, ok = (x, y) => {
       const g = cellOf(x, y); if (g < 0) return false;
-      if (!up) return g === m.node || walk(g, legsOf(m)) && !(wet(g) && !wet(m.node));      // на поднятый мост не вступить
+      if (!up) return g === m.node || walk(g, legsOf(m)) && !(wet(g) && !wet(m.node)) || onDeck(x, y);      // на поднятый мост не вступить
       const n = m.node - CELLS;
       for (const d of DIR) { const o = (x - cx(n)) * d[0] + (y - cy(n)) * d[1]; if (o > 1.2 && a * d[0] + b * d[1] > 0) { const b2 = near(n, d); if (b2 < 0 || !TOP[kinds[b2]] || topZ(b2) !== topZ(n) || isKeep(b2) !== isKeep(n)) return false; } }
       return !!TOP[kinds[g]];
     };
     if (ok(m.x + a, m.y + b)) { m.x += a; m.y += b; } else if (ok(m.x + a, m.y)) m.x += a; else if (ok(m.x, m.y + b)) m.y += b; else return; if (!up && open[m.node] === '3') ford(m);
-    const g = cellOf(m.x, m.y); if (g >= 0) m.node = up ? g + CELLS : g;
+    const g = cellOf(m.x, m.y); if (g >= 0 && (up || walk(g, legsOf(m)))) m.node = up ? g + CELLS : g;
   }
   function legs(m, pts, to, v, lad) { m.leg = { pts, i: 0, to, v, lad }; if (lad) lad.busy++; }
   function ride(m, dt) {                  // заданный отрезок: ступени, приставная лестница, проход внутри башни
@@ -2205,6 +2222,7 @@ const Battle = (() => {
     if (up && !ub && isKeep(b) && !isKeep(n)) { legs(m, [[(cx(n) + cx(b)) / 2, (cy(n) + cy(b)) / 2, topZ(n)], [cx(b) + .5, cy(b) + 1, zb(b)]], b, v); return false; }
     if (!up && !ub) {
       if (isKeep(n) || isKeep(b)) { legs(m, [[cx(b) + (isKeep(b) ? .5 : m.side * .4), cy(b) + (isKeep(b) ? 1 : m.side * .4), isKeep(b) ? zb(b) : groundZ(cx(b), cy(b))]], b, v); return false; }
+      if (cross.length) { const p = file(m, f); if (p) { steer(m, p[0], p[1], dt, v); return false; } }
       const a = aim(f, n), X = cx(a), Y = cy(a), L = hyp(X - m.x, Y - m.y) || 1;
       if (kinds[b] === 's') { const d = DIR[C.turn(plot(b))]; steer(m, cx(b) - d[0] * 1.95, cy(b) - d[1] * 1.95, dt, v); return false; }
       const w = a === b ? .35 : clamp(L / 16, .35, 1), px = -(Y - m.y) / L * m.side * w, py = (X - m.x) / L * m.side * w;
@@ -2406,6 +2424,7 @@ const Battle = (() => {
       if (L > s.reach) { if (shoots(m.kind) || m.perch || m.bear || m.ward && L > 4 || m.kind === 'king' && !prey(m, e)) return false; steer(m, e.x, e.y, dt, s.speed); return true; }
       if (m.rest <= 0) { m.act = .6; m.struck = false; m.bow = false; m.rest = s.rest * (.85 + rnd() * .3); } else if (d) steer(m, m.x + d[0], m.y + d[1], dt, s.speed * .4); return true;
     }
+    if (m.team && m.far && cross.length && spanAt(m.x, m.y, 8)) return false;      // на мосту и у въезда враг стрелять не встаёт, чтобы не запереть остальных
     if (m.far && !m.far.dead && !m.march) { m.want = Math.atan2(m.far.y - m.y, m.far.x - m.x); if (m.rest <= 0 && !(m.cock > 0)) { m.bow = shoots(m.kind); m.act = m.bow ? .9 : .7; m.struck = false; m.rest = (m.bow ? shotOf(m) : ROCK).rest * (!m.bow && roofed(m.node) ? HOARD.rest : 1) * (.8 + rnd() * .4); if (m.kind === 'xbow') { m.cock = m.rest; m.rest = 1.2; } } return true; }
     return false;
   }

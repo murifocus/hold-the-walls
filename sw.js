@@ -6,7 +6,7 @@ const FILES = {
 "alegreya-sc-cyrillic-700-normal.woff2": "7666c74aee453c73",
 "alegreya-sc-latin-700-normal.woff2": "fc22e393105e3a03",
 "app.js": "8e2d695b976f5058",
-"battle.js": "9784a1e96a702c17",
+"battle.js": "bdfa84e158db7f49",
 "blur.js": "f2d068157345fa28",
 "castle.js": "36c92ef4f05d127b",
 "game.js": "18aafd2f2c74848e",
