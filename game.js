@@ -133,7 +133,7 @@ function setSound(on) { Sound.turn(on); $('sound').setAttribute('aria-pressed', 
 // шаг боя и места солдат на экране
 function march(dt) {
   Battle.tick(dt); sounds();
-  for (const e of Battle.news()) if (e.lord) note(T`Король врага убит! Его войско пало духом, а вам ${e.lord} золота после победы`, 6500); else if (e.turn) note(e.back ? T('Враг понял, что здесь его бьют. Он отходит и ударит иначе') : T('Враг потерял здесь отряд и ищет другое место'), 5000); else if (e.courtSeen) note(T('Лагерь короля врага рядом. Его стерегут рыцари и копейщики'), 4500); else if (e.rope) note(T('Диверсанты лезут по скале! Они откроют ворота изнутри'), 5000); else if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.raid) { if (LOUD) Sound.play('call', .5, .4); plate(T`<b>Приступ ${e.raid} из ${e.of}</b><span>${troops_([...e.men].map(k => Battle.LETTER[k]))}</span>`); hudAt = ''; } else if (e.boats) note(T('Часть пехоты плывёт на лодках. Она высадится на песчаном берегу'), 4500); else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно построить заново') : T`Враг сжёг: ${what}. После боя можно построить заново`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
+  for (const e of Battle.news()) if (e.lord) note(T`Король врага убит! Его войско пало духом, а вам ${e.lord} золота после победы`, 6500); else if (e.turn) note(e.back ? T('Враг понял, что здесь его бьют. Он отходит и ударит иначе') : T('Враг потерял здесь отряд и ищет другое место'), 5000); else if (e.courtSeen) note(T('Лагерь короля врага рядом. Его стерегут рыцари и копейщики'), 4500); else if (e.rope) note(T('Диверсанты лезут по скале! Они откроют ворота изнутри'), 5000); else if (e.gap !== undefined) note(T('Стена пробита. Ближние отряды бегут к пролому'), 3500); else if (e.raid) { if (LOUD) Sound.play('call', .5, .4); plate(T`<b>Приступ ${e.raid} из ${e.of}</b><span>${troops_([...e.men].map(k => Battle.LETTER[k]))}</span>`); hudAt = ''; } else if (e.boats) note(T('Часть пехоты плывёт на лодках. Она высадится на песчаном берегу'), 4500); else if (e.rout) note(T('Враг понял, что замок не взять, и бежит с поля'), 4000); else if (e.winch !== undefined) note(T('Враг внутри и бежит открывать ворота. Остановите его'), 4000); else if (e.unbar !== undefined) note(T('Враг открыл ворота изнутри'), 4500); else if (e.sap) note(T('Враг поставил навес и роет подкоп под стену. Остановит вылазка'), 5000); else if (e.sapFire) note(T('Подкоп дошёл до стены, враг жжёт подпорки. Сейчас она рухнет'), 5000); else if (e.deck) note(T('Осадная башня у стены, мостик опущен. Враг выходит прямо на стену'), 5000); else if (e.toppled) note(T('Осадная башня врага рухнула'), 3500); else if (e.sapEnd) note(T('Навес разбит, подкоп остановлен'), 3500); else if (e.spied !== undefined) note(T('Враг заметил калитку и будет её рубить'), 3500); else if (e.spiedOut !== undefined) note(T('Враг выломал калитку'), 3500); else if (e.grate !== undefined) note(T('Створки выбиты, решётка держит'), 3500); else if (e.logs !== undefined) note(T('Пролом завалили брёвнами'), 3000); else if (e.logsOut !== undefined) note(T('Завал разбит, пролом открыт'), 3000); else if (e.burned) { burnt.add(e.c); rebuilt([e.c]); const what = Castle.KINDS[e.burned].name.toLowerCase(); note(e.burned === 'A' ? T('Враг разрушил колодец. После боя можно построить заново') : T`Враг сжёг: ${what}. После боя можно построить заново`, 4000); } else if (e.snapped) note(T('Ваш большой арбалет сломан'), 3500); else if (e.stormed) note(T('Дверь башни выбита. Лестница узкая, враг входит по одному'), 4000); else if (e.seized) note(T('Король в плену! Враг ведёт его к лагерю. Перебейте конвой, и он свободен'), 6000); else if (e.freed) note(T('Король отбит и снова с вами'), 4500); else if (e.away) note(T('Короля увели. После победы за него попросят выкуп'), 5000); else if (e.slain) note(T('Король погиб! Люди рядом бегут, остальные пали духом'), 6000); else if (e.kept) { crownOver(e.kept); if (Battle.kept === 1) note(T`${NAME[e.kept.kind]} хотели бежать, но король рядом, и они остались`, 5000); } else if (e.call) { if (LOUD) Sound.play('call', .5, .4); note(T`Король кричит боевой клич! Отряды рядом с ним ${Battle.CRY.time} секунд бьют сильнее`, 5500); } else if (e.fear) note(T`${NAME[e.fear.kind]} дрогнули: это новички, и половина погибла. Отбегут к башне и вернутся сами`, 5000); else if (e.fell) { rebuilt([e.c]); if (e.roof) note(T('Галерея на стене разрушена'), 2500); } else if (!e.leaf) cracked(e.c);
   for (const e of Battle.engines.concat(Battle.trebs)) {
     e.d = e.x + e.y; e.mu = toU(e.x, e.y); e.mv = toV(e.x, e.y, e.z); e.u = e.mu; e.v = e.mv - 3;
     for (const m of e.crew) { m.u = toU(m.x, m.y); m.v = toV(m.x, m.y, m.z); m.d = m.x + m.y; }
@@ -202,7 +202,7 @@ void main(){vec4 c=texture(img,uv);if(c.a<.01)discard;float h=texelFetch(hgt,ive
 const BAR_VS = `#version 300 es
 layout(location=0) in vec3 a;layout(location=1) in vec3 b;uniform vec4 cam;out vec2 mp;out vec3 q;out float z;void main(){mp=a.xy;z=a.z;q=b;gl_Position=vec4((a.x-cam.x)*cam.z,(cam.y-a.y)*cam.w,0,1);}`;
 // круг храбрости короля: штрихи по земле
-function ring(add, x, y) { const R = Battle.ROYAL.r, n = 44, at = a => { const X = x + Math.cos(a) * R, Y = y + Math.sin(a) * R; return [X, Y, groundZ(X, Y) + .12]; }; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n * .62; add(at(a), at(b), Math.cos((a + b) / 2), Math.sin((a + b) / 2), Math.max(.4, 2.6 / cam.z), 2.15); } }
+function ring(add, x, y, R = Battle.ROYAL.r) { const n = 44, at = a => { const X = x + Math.cos(a) * R, Y = y + Math.sin(a) * R; return [X, Y, groundZ(X, Y) + .12]; }; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n * .62; add(at(a), at(b), Math.cos((a + b) / 2), Math.sin((a + b) / 2), Math.max(.4, 2.6 / cam.z), 2.15); } }
 const BAR_FS = `#version 300 es
 precision highp float;uniform sampler2D hgt;uniform float fade;in vec2 mp;in vec3 q;in float z;out vec4 o;
 float fh(vec2 p,float n){p.y=mod(p.y,n);return fract(sin(dot(p,vec2(12.9,78.2)))*437.5);}
@@ -869,6 +869,7 @@ const up = smooth(0, 1, l.a) * 2.9, R = 1.2, H = 1.85, deep = -.5; for (let i = 
     if (Battle.mode !== 'battle' && !fits.length) for (const c of Castle.damaged()) if (!Castle.plan.has(c)) { const g = Battle.own(c), moat = Castle.cells[c] === 'm', ruin = Castle.ruin(c), x = Battle.cx(g), y = Battle.cy(g), z = moat ? Castle.base(c) + .1 : ruin ? groundZ(x, y) + .8 : Battle.topZ(g) + .06; add([x - 1.75, y, z], [x + 1.75, y, z], 0, 1, 3.5, 2.3); }
     for (const g of ghosts10) add([g.x - .62, g.y, g.z + .05], [g.x + .62, g.y, g.z + .05], 0, 1, 1.24, 4);
     if (chosen && chosen.royal) { const k = chosen.men[0], p = spot ? spot.spots[0] : k && [k.x, k.y]; if (p) ring(add, p[0], p[1]); }
+    { const k = cryNow(); if (k >= 0) for (const d of [0, .18]) if (k > d) ring(add, Battle.call.x, Battle.call.y, Battle.ROYAL.r * Math.min(1, (k - d) / (1 - d))); }      // клич короля: кольцо расходится один раз
     if (chosen) for (const m of chosen.men) if (!m.dead && !(m.hide > 0) && !m.leg) { const r = Battle.rides(m.kind) ? 1.15 : .62; add([m.x - r, m.y, m.z + .05], [m.x + r, m.y, m.z + .05], 0, 1, r * 2, 3); }
   } else {
     const flame = (x, y, z, w, h, i) => add([x, y, z - .15], [x, y, z + h * (.85 + .15 * Math.sin(clock * 9 + i * 2.1))], S2, -S2, w, 20 + (clock * .9 + i * .37) % 1 * .98);
@@ -917,7 +918,7 @@ function syncMarks() {
     const b = document.createElement('div'); b.className = 'mark'; b.title = NAME[q.mask || q.kind]; b.innerHTML = badge(q.team, GLYPH[q.mask || q.kind], q.men && !q.team ? dots(q.rank, 22, 46, 12, 5) : ''); marked.set(q, b); marks.append(b);
   }
   const alive = new Set(all);
-  for (const [q, b] of marked) { if (!alive.has(q)) { b.remove(); marked.delete(q); } else { const off = !q.left; if (b.hidden !== off) b.hidden = off; b.classList.toggle('sel', q === chosen); } }
+  for (const [q, b] of marked) { if (!alive.has(q)) { b.remove(); marked.delete(q); } else { const off = !q.left; if (b.hidden !== off) b.hidden = off; b.classList.toggle('sel', q === chosen); if (!q.team && q.men && q.kind !== 'king') { const g = Battle.bold(q); b.classList.toggle('gild', g); b.classList.toggle('loud', g && Battle.loud()); } } }
 }
 // опыт отряда точками: одна у новичков, две у бывалых, три у ветеранов
 const SKILL = texts(['Новички', 'Бывалые', 'Ветераны']), dots = (rank, x, y, gap, r) => Array.from({ length: rank + 1 }, (_, i) => `<circle cx="${x + (i - rank / 2) * gap}" cy="${y}" r="${r}" fill="#ffd75e" stroke="#2a1a08" stroke-width="${r * .45}"/>`).join('');
@@ -943,6 +944,17 @@ function drawPicked() {
   if (!picked) { picked = { q, el: document.createElement('div') }; picked.el.className = 'mark sel'; picked.el.innerHTML = badge(0, GLYPH[q.kind], dots(q.rank, 22, 46, 12, 5)); $('goals').append(picked.el); }
   picked.el.style.transform = `translate3d(${((q.u - cam.u) * cam.z + cssW / 2).toFixed(1)}px,${((q.v - (flat ? 0 : 2.6) - cam.v) * cam.z + cssH / 2).toFixed(1)}px,0)`;
 }
+// король удержал отряд от бегства: над отрядом ненадолго поднимается корона
+const crowns = new Map();
+function crownOver(q) { const el = document.createElement('div'); el.className = 'kept'; el.innerHTML = `<svg viewBox="0 0 44 44">${GLYPH.king}</svg>`; $('goals').append(el); if (crowns.has(q)) crowns.get(q).el.remove(); crowns.set(q, { el, t: clock }); }
+function drawCrowns() {
+  for (const [q, c] of crowns) {
+    if (clock - c.t > 4 || !q.left || Battle.mode !== 'battle') { c.el.remove(); crowns.delete(q); continue; }
+    const on = marksOn && +marks.style.opacity >= .5 && q.sx !== undefined, x = on ? q.sx + q.ox : (q.u - cam.u) * cam.z + cssW / 2, y = on ? q.sy + q.oy - (flat ? 34 : 46) : (q.v - 2.2 - cam.v) * cam.z + cssH / 2;
+    c.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  }
+}
+const cryNow = () => { const c = Battle.mode === 'battle' && Battle.call, k = c ? (Battle.clock - c.at) / 1.6 : -1; return k >= 0 && k < 1 ? k : -1; };
 // над пленным королём красный щит с короной: видно, куда его ведут
 let captive = null;
 function drawCaptive() {
@@ -953,7 +965,7 @@ function drawCaptive() {
 // флаг стоит там, куда послан отряд, пока тот не дошёл
 const flags = new Map();
 function drawFlags() {
-  drawPicked(); drawCaptive(); trail(); const goes = q => q.men.some(m => m.march && !m.dead) || q.hunt && q.left;
+  drawPicked(); drawCaptive(); drawCrowns(); trail(); const goes = q => q.men.some(m => m.march && !m.dead) || q.hunt && q.left;
   for (const [q, f] of flags) if (!Battle.squads.includes(q) || !goes(q)) { f.el.remove(); flags.delete(q); }
   for (const q of Battle.squads) {
     if (q.team || !goes(q)) continue;
@@ -1050,7 +1062,7 @@ view.addEventListener('pointermove', e => {
   if (touch.size === 1) moved = Math.max(moved, gone / (e.pointerType === 'mouse' ? CLICK.slack : 12) * 9);
   if (touch.size === 1 && stroke) {
     const [a, b] = cellAt(e.clientX, e.clientY), i = clamp(a, 0, Castle.N - 1), j = clamp(b, 0, Castle.H - 1);
-    if (moved >= 9 && stroke.at !== i + ',' + j) { stroke.at = i + ',' + j; const [a, b] = stroke.was || [stroke.i, stroke.j]; stroke.was = [i, j]; if (Castle.tool === 'a' ? Castle.chop(a, b, i, j) : Castle.line(stroke.base, stroke.i, stroke.j, i, j)) hideNote(); else note(T('Дальше не хватает золота. Сначала уберите что-нибудь'), 3500); showPlan(); }
+    if (moved >= 9 && stroke.at !== i + ',' + j) { stroke.at = i + ',' + j; const [a, b] = stroke.was || [stroke.i, stroke.j]; stroke.was = [i, j]; if (Castle.tool === 'a' ? Castle.chop(a, b, i, j) : Castle.line(stroke.base, stroke.i, stroke.j, i, j)) hideNote(); else note(Castle.tool === 'a' && !Castle.axesLeft() ? Castle.lumber() : T('Дальше не хватает золота. Сначала уберите что-нибудь'), 3500); showPlan(); }
   } else if (touch.size === 1) {
     if (moved < 9) { p.x = e.clientX; p.y = e.clientY; return; } if (press) hand(true); pan(dx, dy);
     const dt = Math.max(4, e.timeStamp - lastMove), w = Math.min(1, dt / 40);
@@ -1147,7 +1159,7 @@ function showPlan() {
   ask.hidden = !n; if (!n) { hold = null; return; }
   asked = performance.now(); ask.classList.toggle('busy', !!stroke);
   $('build').disabled = lack > 0; $('build').setAttribute('aria-label', spot ? chosen ? T('Перевести отряд') : T`Нанять за ${sum}` : C.tool === 'fix' ? T`Починить за ${sum}` : T`Построить за ${sum}`);
-  const mine = !spot && C.plan.size ? C.own() : 0; $('sum').textContent = lack > 0 ? T`Не хватает ${lack}` : mine > 0 && sum >= 0 ? sum ? T`${sum} + ${mine} своего` : T('своего хватит') : sum < 0 ? T`вернётся ${-sum}` : sum || (C.plan.size && C.tool !== 'K' ? T('без доплаты') : spot ? T('сюда') : T('бесплатно')); $('sum').classList.toggle('poor', lack > 0);
+  const mine = !spot && C.plan.size ? C.own() : 0; $('sum').textContent = lack > 0 ? T`Не хватает ${lack}` : mine > 0 && sum >= 0 ? sum ? T`${sum} + ${mine} своего` : T('своего хватит') : sum < 0 ? T`вернётся ${-sum}` : sum || (C.plan.size && C.tool !== 'K' ? T('без доплаты') : spot ? T('сюда') : T('бесплатно')); if (C.tool === 'a' && !spot && lack <= 0) $('sum').textContent = T`${sum}, можно ещё ${C.axesLeft()}`; $('sum').classList.toggle('poor', lack > 0);
   // где на карте лежит разметка: рядом с ней стоят галочка и крестик
   const b = [1e9, 1e9, -1e9, -1e9], tall = flat || C.tool === 'm' ? 0 : C.tool === 'K' ? 15 : C.tool === 'q' ? 9 : C.tool === 'F' ? 2 : C.tool === 'C' || C.tool === 'L' ? 5 : C.tool === 'A' ? 3 : C.tool === 'N' ? 7 : C.LONG.includes(C.tool || ' ') ? 5 : C.tool === 't' || C.tool === 'g' || C.tool === 'p' || C.tool === 'b' || C.tool === 'u' ? 10 : 7;
   C.plan.forEach((p, c) => { const w = p.pot === 3 ? 2 : 1; for (let k = 0; k < 4; k++) {
@@ -1231,7 +1243,7 @@ function refresh() { if (!chosen || Battle.mode !== 'battle' || Battle.clock - f
 function select(q) {
   if (TROOPS && q && q !== chosen) Sound.play(Battle.rides(q.kind) ? 'trot' : 'gear');
   chosen = q; pickedAt = performance.now(); if (q) { order = null; Castle.tool = null; } refit(); showPlan();
-  if (q && q.royal) note(Battle.mode === 'battle' ? T('Король. В круге никто не бежит и новички дерутся как ветераны. Нажмите, куда идти') : T('Король. В круге никто не бежит и новички дерутся как ветераны. Нажмите, где ему стоять'), 6000);
+  if (q && q.royal) note(Battle.mode === 'battle' ? T('Король. В круге никто не бежит и новички дерутся как ветераны. Раз за бой он сам поднимает людей кличем. Нажмите, куда идти') : T('Король. В круге никто не бежит и новички дерутся как ветераны. Раз за бой он сам поднимает людей кличем. Нажмите, где ему стоять'), 6000);
   else if (q) note(Battle.mode === 'battle' ? T`${NAME[q.kind]}, ${q.men.filter(m => !m.dead).length}: нажмите врага или новое место` : T`${NAME[q.kind]}, ${SKILL[q.rank].toLowerCase()}, ${q.men.filter(m => !m.dead).length} из ${Battle.RULES.men}. ` + (T('Нажмите, куда идти отряду')), 5000); else hideNote();
 }
 const squadAt = (x, y) => { const [i, j] = cellAt(x, y); return Castle.inside(i, j) ? Battle.at(j * Castle.N + i) : null; };
@@ -1347,7 +1359,7 @@ function choose(k) {
   Castle.tool = Castle.tool === k ? null : k;
   if (Castle.tool === 'fix') { repair(); return; }
   showPlan();
-  if (Castle.tool) note(Castle.KINDS[k].hint + dear(k) + (Castle.KINDS[k].line ? matchMedia('(pointer:coarse)').matches ? T('. Карту двигайте двумя пальцами') : T('. Карту двигайте правой кнопкой мыши') : ''), 6000); else hideNote();
+  if (Castle.tool) note(k === 'a' && !Castle.axesLeft() ? Castle.lumber() : Castle.KINDS[k].hint + (k === 'a' ? T`. Осталось клеток: ${Castle.axesLeft()}` : '') + dear(k) + (Castle.KINDS[k].line ? matchMedia('(pointer:coarse)').matches ? T('. Карту двигайте двумя пальцами') : T('. Карту двигайте правой кнопкой мыши') : ''), 6000); else hideNote();
 }
 // одно нажатие чинит всё, на что хватает золота; если чинить нечего или не на что, следующее нажатие по починенному отменяет починку
 function repair() {
@@ -1404,7 +1416,7 @@ function hud() {
     const ten = won && beaten === Battle.WAVES.length, lost = Battle.debt;
     const rise = Battle.raised, up = won ? [rise[1] ? T`Бывалыми стали отрядов: ${rise[1]}.` : '', rise[2] ? T`Ветеранами стали отрядов: ${rise[2]}.` : ''].filter(Boolean).join(' ') : '';
     $('verdict').textContent = ten ? T('Замок выстоял десять волн!') : won ? T`Волна ${beaten} отбита` : T('Враг захватил башню с флагом');
-    $('story').textContent = T`Уцелело ваших солдат: ${a} из ${all}. ` + (won ? T`Награда: ${Battle.spoils.reward} золота.${gains(Battle.spoils) + loot(Battle.spoils).trim()} ${Castle.damaged().length ? T`${hurtList()} Работы стоят ${Castle.mendAll()}.` : T('Замок цел.')}${Battle.healed ? T` Лазарет поднял на ноги: ${Battle.healed}.` : ''}${lost ? T` Пополнить отряды стоит ${lost}.` : ''}${up ? ` ${up}` : ''}${ten ? T(' Враг не отступится: дальше волны идут без конца, каждая сильнее прежней.') : ''}${Battle.fate === 'dead' ? T(' Король погиб: награда вдвое меньше, две следующие волны пройдут без него.') : Battle.crown.held ? T` Король в плену, за него просят ${Battle.crown.held} золота.` : ''}` : T`Перестройте замок и повторите волну ${wave}: стены, золото и отряды вернутся.`);
+    $('story').textContent = T`Уцелело ваших солдат: ${a} из ${all}. ` + (won ? T`Награда: ${Battle.spoils.reward} золота.${gains(Battle.spoils) + loot(Battle.spoils).trim()} ${Castle.damaged().length ? T`${hurtList()} Работы стоят ${Castle.mendAll()}.` : T('Замок цел.')}${Battle.healed ? T` Лазарет поднял на ноги: ${Battle.healed}.` : ''}${lost ? T` Пополнить отряды стоит ${lost}.` : ''}${up ? ` ${up}` : ''}${Battle.kept ? T` Король удержал от бегства: ${Battle.kept} ${word(Battle.kept, 'отряд', 'отряда', 'отрядов')}.` : ''}${ten ? T(' Враг не отступится: дальше волны идут без конца, каждая сильнее прежней.') : ''}${Battle.fate === 'dead' ? T(' Король погиб: награда вдвое меньше, две следующие волны пройдут без него.') : Battle.crown.held ? T` Король в плену, за него просят ${Battle.crown.held} золота.` : ''}` : T`Перестройте замок и повторите волну ${wave}: стены, золото и отряды вернутся.`);
     $('retry').textContent = won ? T('Вернуться в замок') : T('Переиграть'); $('restart').hidden = won; $('ransom').hidden = !won || !Battle.crown.held || Castle.gold < Battle.crown.held; $('ransom').textContent = T`Выкупить короля за ${Battle.crown.held}`; $('over').hidden = false;
   }
 }

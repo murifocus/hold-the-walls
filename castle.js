@@ -34,7 +34,7 @@ const Castle = (() => {
     b: { name: 'Арбалет', price: 70, hint: 'Нажмите на башню или на стену. Стреляет сам далеко и редко, рядом нужны двое солдат. С башни бьёт дальше' },
     q: { name: 'Требушет', price: 120, hint: 'Нажмите на свободное место 2 на 2 клетки. Бьёт через стены по машинам врага, камнем и огнём, но не ближе 28 метров' },
     C: { name: 'Каменоломня', price: 60, hint: 'Нажмите на место у скалы, 2 на 2 клетки. После каждой победы даёт 100 камня: он идёт на починку и стройку вместо золота, лишний продаётся. Кузнице даёт руду. Можно ставить несколько' },
-    L: { name: 'Лесорубка', price: 50, hint: 'Нажмите на место у леса, 2 на 2 клетки. После каждой победы даёт 60 дерева: оно идёт на починку и стройку вместо золота, лишнее продаётся. Лес рядом понемногу расчищают сами. Можно ставить несколько' },
+    L: { name: 'Лесорубка', price: 50, hint: 'Нажмите на место у леса, 2 на 2 клетки. После каждой победы даёт 60 дерева: оно идёт на починку и стройку вместо золота, лишнее продаётся. Лес рядом понемногу расчищают сами. Можно ставить несколько. Сразу можно вырубить 5 клеток леса, после каждой победы ещё 5' },
     a: { name: 'Вырубка', price: 2, line: true, hint: 'Проведите по лесу. Место сразу свободно, до боя вырубку можно отменить' },
     F: { name: 'Поле', price: 30, hint: 'Нажмите на ровную землю без камня, 3 на 3 клетки. Кормит 5 отрядов, с мельницей 7. Если еды не хватило, после победы за каждый лишний отряд платят 20 золота. Можно ставить несколько' },
     Z: { name: 'Кузница', price: 150, hint: 'Две клетки. Ещё раз по разметке: повернуть. В бою всё войско бьёт сильнее и живёт дольше на 6%, с целой каменоломней на 12%, ещё и с мельницей на 18%. После первого отбитого боя пополнять отряды дешевле на 40%. Нужна одна' },
@@ -51,7 +51,8 @@ const Castle = (() => {
   // market: больше этого за бой ни за камень, ни за дерево не выручить. Еда считается в отрядах: store кормит сам замок, ration поле, milled поле с мельницей, barn прибавляет амбар;
   // meal: сколько золота стоит прокормить лишний отряд, spare: почём уходит лишняя еда, feast: и не больше этого за бой
   // near: не дальше стольких метров от скалы или леса, clear: сколько клеток леса рубят за волну, far: как далеко от лесорубки
-  const FARM = { stone: 100, wood: 60, sell: .5, market: 60, store: 8, ration: 5, milled: 7, barn: 6, meal: 20, spare: 6, feast: 40, near: 12, clear: 6, far: 34 };
+  // axe: сколько клеток леса можно вырубить за волну на каждую лесорубку
+  const FARM = { stone: 100, wood: 60, sell: .5, market: 60, store: 8, ration: 5, milled: 7, barn: 6, meal: 20, spare: 6, feast: 40, near: 12, clear: 6, far: 34, axe: 5 };
   let stock = { C: 0, L: 0 };              // камень и дерево, которые дала последняя победа
   // постройки двора, каждая одна. LONG: те, что лежат на двух клетках, turns: 0 вдоль x, 1 вдоль y; HUTS: всё, что враг жжёт; ARMS: насколько кузница удешевляет пополнение
   const YARD = 'ZANVJOЖ', LONG = 'ZNVJOЖ', HUTS = 'CLF' + YARD, ARMS = .4;
@@ -364,11 +365,12 @@ const Castle = (() => {
     if (why || lack <= 0) return why;
     plan = was; return T`Не хватает ${lack} золота. Сначала уберите что-нибудь`;
   }
+  const lumber = () => !count('L') ? T('Лес рубят лесорубы: сначала поставьте лесорубку') : T`До следующей победы больше не вырубить: по ${FARM.axe} клеток на каждую лесорубку`;
   function mark(i, j) {
     if (!tool || !inside(i, j)) return T('Здесь строить нельзя');
     let c = at(i, j); const had = plan.get(c);
     if (tool === 'fix') { c = rootOf(c); if (plan.has(c)) plan.delete(c); else if (mendPrice(c)) plan.set(c, { k: cells[c], d: turns[c], fix: true }); else return T('Здесь чинить нечего'); return null; }
-    if (tool === 'a') { if (had) plan.delete(c); else if (!choppable(c)) return shut[c] ? T('Сюда не пройти') : T('Здесь нет леса'); else plan.set(c, { k: '.', d: 0, axe: true }); return null; }
+    if (tool === 'a') { if (had) plan.delete(c); else if (!choppable(c)) return shut[c] ? T('Сюда не пройти') : T('Здесь нет леса'); else if (!axesLeft()) return lumber(); else plan.set(c, { k: '.', d: 0, axe: true }); return null; }
     if (tool === 'q') {
       for (const [a, p] of plan) if (p.pot === 3 && four(a).includes(c)) { plan.delete(a); return null; }
       const a = at(Math.min(i, N - 2), Math.min(j, H - 2)), no = site(a, 'q'); if (no) return no; if (four(a).some(q => trebAt(q) >= 0)) return T('Здесь уже стоит требушет');
@@ -430,11 +432,11 @@ const Castle = (() => {
     if (t === 'd') return d & WHIM.talus ? T('Здесь скос, калитку он закроет') : wicket(i, j) < 0 ? T('Калитке нужен прямой участок стены') : [1, -1].some(q => { const [a, b] = DIR[wicket(i, j)]; return kindAt(i + a * q, j + b * q) === 'm'; }) ? T('За стеной ров, выйти из калитки некуда') : up(WHIM.door);
     return d & WHIM.door ? T('Здесь калитка, скос её закроет') : k === 'w' && !slant(i, j) ? T('Здесь стена закрыта со всех сторон') : up(WHIM.talus);
   }
-  const choppable = c => wood(c) && !shut[c];
-  // вырубка ведётся пальцем свободно, полосой в три клетки: к размеченному добавляется путь от прошлого места до нового
+  const choppable = c => wood(c) && !shut[c], axesLeft = () => { let n = count('L') * FARM.axe - axed.size; plan.forEach(p => { if (p.axe) n--; }); return Math.max(0, n); };      // сколько ещё можно вырубить до следующей победы
+  // вырубка ведётся пальцем свободно, по одной клетке: к размеченному добавляется путь от прошлого места до нового
   function chop(i0, j0, i1, j1) {
     const n = Math.max(Math.abs(i1 - i0), Math.abs(j1 - j0), 1); let ok = true;
-    for (let q = 0; q <= n && ok; q++) for (const [a, b] of [[0, 0], ...DIR]) { const i = Math.round(i0 + (i1 - i0) * q / n) + a, j = Math.round(j0 + (j1 - j0) * q / n) + b, c = at(i, j); if (!inside(i, j) || plan.has(c) || !choppable(c)) continue; if (cost() + price('a') > gold) { ok = false; break; } plan.set(c, { k: '.', d: 0, axe: true }); }
+    for (let q = 0; q <= n && ok; q++) { const i = Math.round(i0 + (i1 - i0) * q / n), j = Math.round(j0 + (j1 - j0) * q / n), c = at(i, j); if (!inside(i, j) || plan.has(c) || !choppable(c)) continue; if (!axesLeft() || cost() + price('a') > gold) { ok = false; break; } plan.set(c, { k: '.', d: 0, axe: true }); }
     return ok;
   }
   function line(base, i0, j0, i1, j1) {
@@ -478,6 +480,7 @@ const Castle = (() => {
     if (lift && !razed(c)) { if (!axed.has(c) || busy(c)) return null; const sum = -axed.get(c); gold -= sum; axed.delete(c); felled[c] = 0; plan = new Map(); return { list: [c], sum, wood: true }; }
     if (lift) { const a = rootOf(c, fixed.cells); if (SIZE[fixed.cells[a]]) { list = area(a, fixed.cells[a], fixed.turns[a]); if (YARD.includes(fixed.cells[a]) && cells.includes(fixed.cells[a])) return { lack: 0, why: T('Такая постройка уже есть, второй не нужно') }; if (list.some(q => cells[q] !== '.' || busy(q))) return { lack: 0, why: T('На старом месте стоит другое, сначала уберите его') }; } }
     else { c = rootOf(c); k = cells[c]; if (SIZE[k]) list = area(c, k, turns[c]); }
+    if (!lift && k === 'L' && !ruin(c) && axed.size > (count('L') - 1) * FARM.axe) return { lack: 0, why: T('Эта лесорубка уже вырубила лес. Сначала верните деревья') };
     const r = trade(() => { for (const q of list) { cells[q] = lift ? fixed.cells[q] : '.'; turns[q] = lift ? fixed.turns[q] : 0; hurt[q] = lift ? fixed.hurt[q] : 0; pots[q] = lift ? fixed.pots[q] : 0; fits[q] = lift ? fixed.fits[q] : 0; } });
     return r.lack ? r : { list, sum: r.sum, lift };
   }
@@ -506,7 +509,7 @@ const Castle = (() => {
   const pack = () => ({ stock, cells, turns, gold, level, felled, axed, fixed, hurt, before, pots, fits, plan, hewn, cut, wasOld, sets: { burnt, snapped, worn, lost } });
   const unpack = o => { ({ stock, cells, turns, gold, level, felled, axed, fixed, hurt, before, pots, fits, plan, hewn, cut, wasOld } = o); const to = { burnt, snapped, worn, lost }; for (const k in to) { to[k].clear(); for (const e of o.sets[k]) to[k] instanceof Map ? to[k].set(...e) : to[k].add(e); } };
   return {
-    pack, unpack, N, H, CELL, X0, Y0, S, SH, M, init, site, chop, choppable, axe: axeAt, axed: c => axed.has(c) && cells[c] === '.' && trebAt(c) < 0, shut: c => shut[c], veil: c => veil[c], rim: c => rim[c] && !shut[c], tilt: c => high[c] - low[c], ford: c => ford[c], wood, rootOf: c => rootOf(c), get cut() { return cut; }, fitsAt, get trees() { return trees; }, set felledNow(q) { cut = q; }, farms, count, price, larder, gather, goods, market, own: own_, mendPlan, get stock() { return stock; }, FARM, SIZE, isNew: c => fixed.cells[c] !== cells[c], YARD, LONG, HUTS, SMALL, ARMS, heart: (c, k = cells[c], d = turns[c]) => center(c % N, Math.floor(c / N), k, d), half: (c, k = cells[c], d = turns[c]) => LONG.includes(k) ? d ? [2, 4] : [4, 2] : [(SIZE[k] || 1) * 2, (SIZE[k] || 1) * 2], area, rootOf, get felled() { return felled; }, base, baseOf, level: c => level[c], get bases() { return bases; }, old12, get wasOld() { return wasOld; }, KINDS, inside, parts, rebuildTop, tap, line, cost, commit, remove, shade, HP, REWARD, ruin, cracks, mendPrice, razed, mended, undoMend, mendAll, damaged, planMend, hit, freeze, thaw, wounds: () => hurt.reduce((s, h) => s + h, 0), pot: potOf, treb: c => { const a = trebAt(c); return a >= 0 && potOf(a) ? a : -1; }, wreck: c => burnt.add(c), snap: c => snapped.add(c), BOW_FIX, filled: c => cells[c] === 'm' ? Math.min(1, hurt[c] / HP.m) : 0, opened, barred, leafOut, hitLeaf, hitFit, fit: fitOf, bar: c => cells[c] === 'g' && (fitOf(c) || plan.has(c) && plan.get(c).fit) ? 1 : 0, frail: c => 'iy'.includes(cells[c]) && cells[c] !== '.' && !ruin(c), wood_: c => Math.min(1, hurt[c] / HP[cells[c]]), wear: c => cells[c] === 'g' ? Math.min(1, (leafOf(hurt[c]) + (fitOf(c) ? worn.get(c) || 0 : 0)) / (LEAF + (fitOf(c) ? FIT_HP.g : 0))) : 0, leafWear: c => Math.min(1, leafOf(hurt[c]) / LEAF), turn: c => turns[c], pay(n) { gold -= n; }, set busy(f) { busy = f; },
+    pack, unpack, N, H, CELL, X0, Y0, S, SH, M, init, site, chop, choppable, axesLeft, lumber, axe: axeAt, axed: c => axed.has(c) && cells[c] === '.' && trebAt(c) < 0, shut: c => shut[c], veil: c => veil[c], rim: c => rim[c] && !shut[c], tilt: c => high[c] - low[c], ford: c => ford[c], wood, rootOf: c => rootOf(c), get cut() { return cut; }, fitsAt, get trees() { return trees; }, set felledNow(q) { cut = q; }, farms, count, price, larder, gather, goods, market, own: own_, mendPlan, get stock() { return stock; }, FARM, SIZE, isNew: c => fixed.cells[c] !== cells[c], YARD, LONG, HUTS, SMALL, ARMS, heart: (c, k = cells[c], d = turns[c]) => center(c % N, Math.floor(c / N), k, d), half: (c, k = cells[c], d = turns[c]) => LONG.includes(k) ? d ? [2, 4] : [4, 2] : [(SIZE[k] || 1) * 2, (SIZE[k] || 1) * 2], area, rootOf, get felled() { return felled; }, base, baseOf, level: c => level[c], get bases() { return bases; }, old12, get wasOld() { return wasOld; }, KINDS, inside, parts, rebuildTop, tap, line, cost, commit, remove, shade, HP, REWARD, ruin, cracks, mendPrice, razed, mended, undoMend, mendAll, damaged, planMend, hit, freeze, thaw, wounds: () => hurt.reduce((s, h) => s + h, 0), pot: potOf, treb: c => { const a = trebAt(c); return a >= 0 && potOf(a) ? a : -1; }, wreck: c => burnt.add(c), snap: c => snapped.add(c), BOW_FIX, filled: c => cells[c] === 'm' ? Math.min(1, hurt[c] / HP.m) : 0, opened, barred, leafOut, hitLeaf, hitFit, fit: fitOf, bar: c => cells[c] === 'g' && (fitOf(c) || plan.has(c) && plan.get(c).fit) ? 1 : 0, frail: c => 'iy'.includes(cells[c]) && cells[c] !== '.' && !ruin(c), wood_: c => Math.min(1, hurt[c] / HP[cells[c]]), wear: c => cells[c] === 'g' ? Math.min(1, (leafOf(hurt[c]) + (fitOf(c) ? worn.get(c) || 0 : 0)) / (LEAF + (fitOf(c) ? FIT_HP.g : 0))) : 0, leafWear: c => Math.min(1, leafOf(hurt[c]) / LEAF), turn: c => turns[c], pay(n) { gold -= n; }, set busy(f) { busy = f; },
     get crag() { return crag; }, rocky: c => rock[c] === '1', hard: c => stony[c] === '1', mill: millAt, WHEEL, RIVER, saver, fallen,
     WHIM, extra, high: c => cells[c] === 'w' && !!(turns[c] & 1) && !ruin(c), talus: c => extra(c, 4) && !ruin(c), wicket: c => cells[c] === 'w' && turns[c] & 2 && !ruin(c) ? wicket(c % N, Math.floor(c / N)) : -1, whim, partPrice,
     get tool() { return tool; }, set tool(t) { tool = t; plan = new Map(); },

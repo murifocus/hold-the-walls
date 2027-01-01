@@ -30,6 +30,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .ping b{position:absolute;bottom:25px;width:max-content;max-width:min(270px,70vw);padding:7px 10px;border-radius:6px;background:#8e1d14;color:#fff;font-size:15px;font-weight:600;line-height:1.25}.ping.low b{bottom:auto;top:25px}.ping:not(.no) b{display:none}@keyframes ring{from{transform:scale(.3)}to{transform:scale(1.5);opacity:0}}
 .goal.sel svg,.mark.sel svg{filter:drop-shadow(0 0 2px #ffd75e) drop-shadow(0 0 5px #ffd75e)}.mark.sel{z-index:2}.mark.sel svg{transform-origin:50% 100%;animation:pick .9s ease-in-out infinite alternate}@keyframes pick{from{transform:scale(1.22)}to{transform:scale(1.42)}}@media(prefers-reduced-motion:reduce){.mark.sel svg{animation:none;transform:scale(1.35)}}
 .mark svg{display:block;width:100%;height:100%}
+.mark.gild svg>path:nth-child(2){fill:#a06c0c;stroke:#ffe9a6}.mark.gild.loud svg>path:nth-child(2){fill:#d08f12;stroke:#fff6d0;stroke-width:3.4px}
+.kept{position:absolute;left:0;top:0;width:34px;height:34px;margin:-34px 0 0 -17px}.kept svg{display:block;width:100%;height:100%;overflow:visible;animation:kept 4s ease-out both}@keyframes kept{0%{opacity:0;transform:translateY(14px) scale(.5)}12%{opacity:1;transform:translateY(0) scale(1.35)}22%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-14px)}}
 #top{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));pointer-events:none}
 #top button{pointer-events:auto}
 /* кадры в секунду: мелкие цифры без плашки, пока проверяется скорость */
