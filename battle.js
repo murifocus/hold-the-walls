@@ -322,11 +322,11 @@ const Battle = (() => {
   // набег: пока главные силы идут на замок, часть врагов жжёт хозяйство за стенами. work: сколько человеко-секунд поджигать одну постройку, reach: как близко подходят,
   // squads: сколько отрядов пехоты уходит на набег, many: с какого числа отрядов таких два, stops: сколько построек сожжёт один отряд
   const MUSTER = 15;                      // дольше стольких секунд никого не ждут
-  // двор. arm: во сколько раз кузница усиливает удар и здоровье войска; heal: какую долю павших поднимает лазарет; horse: насколько конюшня удешевляет конницу; drill: опыт обученных новичков
+  // двор. arm: во сколько раз кузница усиливает удар и здоровье войска; heal: какую долю павших поднимает лазарет; horse: насколько конюшня удешевляет конницу
   // колодец. far: на сколько метров хватает, near: как близко солдаты к огню, hands: сколько тушат, douse: сколько секунд огня снимает за секунду каждый
   // blaze: сколько секунд горит подожжённый дом, burn: сколько прочности в секунду, stone: удар камня требушета; within: как близко постройка, чтобы прорвавшийся отряд свернул её жечь
-  const COURT = { arm: 1.06, ore: .06, water: .06, heal: .35, horse: .2, drill: 2, far: 28, near: 10, hands: 5, douse: .9, blaze: 14, burn: 4.5, stone: 45, within: 30, aim: 2 };
-  const NEED = kind => kind === 'knight' || kind === 'xbow' ? 'J' : rides(kind) ? 'O' : null, house = k => { const c = C.cells.indexOf(k); return c >= 0 && !C.ruin(c) ? c : -1; }, barred_ = kind => { const k = NEED(kind); return k && house(k) < 0 ? k : null; }, coach = kind => rides(kind) ? 'O' : 'J';
+  const COURT = { arm: 1.06, ore: .06, water: .06, heal: .35, horse: .2, far: 28, near: 10, hands: 5, douse: .9, blaze: 14, burn: 4.5, stone: 45, within: 30, aim: 2 };
+  const NEED = kind => kind === 'knight' || kind === 'xbow' ? 'J' : rides(kind) ? 'O' : null, house = k => { const c = C.cells.indexOf(k); return c >= 0 && !C.ruin(c) ? c : -1; }, barred_ = kind => { const k = NEED(kind); return k && house(k) < 0 ? k : null; };
   let forged = 1;                         // во сколько раз кузница усилила войско в этом бою
   const RAID = { work: 60, reach: 5.5, squads: 1, many: 9, stops: 2 };
   // пехота против пехоты. На открытой земле копейщики в строю бьют сильнее (row) и спереди почти неуязвимы (front), сбоку и сзади открыты (flank), врассыпную слабы (loose);
@@ -1610,7 +1610,7 @@ const Battle = (() => {
     const no = barred_(kind); if (no) return no === 'J' ? T('Рыцарям и арбалетчикам нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»');
     if (C.gold < fee(kind)) return T`Не хватает ${fee(kind) - C.gold} золота`;
     const p = placeFor(c, reachOf(kind), taken(), kind); if (p.why) return p.why;
-    C.pay(fee(kind)); const q = makeSquad(0, kind, p.spots); q.cell = c; if (house(coach(kind)) >= 0) { school(q, COURT.drill); q.fresh = coach(kind); }      // обучены в казарме или в конюшне
+    C.pay(fee(kind)); const q = makeSquad(0, kind, p.spots); q.cell = c; if (NEED(kind)) q.fresh = NEED(kind);      // до боя казарму или конюшню нельзя снести, не отпустив отряд
     q.men.forEach((m, i) => { m.x = cx(keep) + .5; m.y = cy(keep) + 1; m.node = keep; m.perch = null; m.z = zb(keep); m.hide = i * .45; m.march = true; });
     return null;
   }
@@ -1720,7 +1720,7 @@ const Battle = (() => {
     let came = 0; for (const q of squads.filter(ours)) {
       if (barred_(q.kind)) continue; const n = Math.min(RULES.men - q.men.length, Math.floor(C.gold * RULES.men / (fee(q.kind) * share()))); if (n <= 0) continue;
       const f = settleNear(q.cell, taken(q), q.kind); if (!f) continue;
-      C.pay(supply(q.kind, n)); drop(q); const o = makeSquad(0, q.kind, f.p.spots.slice(0, q.men.length + n)); o.spots = f.p.spots; o.cell = f.c; school(o, Math.max(mixed(q.xp, q.men.length), house(coach(q.kind)) >= 0 ? COURT.drill : 0)); o.fed = Math.min(RULES.men, (q.fed || 0) + (share() < 1 ? n : 0)); if (q.fresh) o.fresh = q.fresh; for (const m of o.men) m.face = outward(m); came += n;
+      C.pay(supply(q.kind, n)); drop(q); const o = makeSquad(0, q.kind, f.p.spots.slice(0, q.men.length + n)); o.spots = f.p.spots; o.cell = f.c; school(o, mixed(q.xp, q.men.length)); o.fed = Math.min(RULES.men, (q.fed || 0) + (share() < 1 ? n : 0)); if (q.fresh) o.fresh = q.fresh; for (const m of o.men) m.face = outward(m); came += n;
     }
     return came;
   }
