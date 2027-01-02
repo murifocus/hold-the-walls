@@ -1215,7 +1215,7 @@ const GUIDE = texts({
     A: 'Солдаты рядом сами тушат пожары',
     N: 'После победы треть павших возвращается бесплатно',
     V: 'Еда ещё на 6 отрядов',
-    J: 'Открывает рыцарей. Новая пехота и стрелки приходят бывалыми',
+    J: 'Открывает рыцарей и арбалетчиков. Новая пехота и стрелки приходят бывалыми',
     O: 'Открывает конницу. Всадники приходят бывалыми, а после первого боя стоят дешевле на 20%',
     Ж: 'Каждое поле кормит 7 отрядов вместо 5, а кузница помогает войску сильнее' } }
 });
@@ -1352,8 +1352,8 @@ function dear(k) {
 function choose(k) {
   chosen = null;
   if (k === 'king') { order = null; ransom(); return; }
-  if (k === 'fill') { order = null; refit(); const n = Battle.refill(); store(); showPlan(); const need = Battle.waiting(), miss = need.length ? ' ' + (need.length > 1 ? T('Рыцарям нужна казарма, коннице конюшня') : need[0] === 'J' ? T('Рыцарям нужна казарма') : T('Коннице нужна конюшня')) + '.' : ''; note(!n && need.length && !Battle.short() ? miss.trim() : (n ? T`Пришло ${n} ${word(n, 'солдат', 'солдата', 'солдат')}.${Battle.short() ? T(' На остальных не хватает золота') : need.length ? '' : T(' Отряды снова полные')}` : T('На пополнение не хватает золота')) + miss, 4000); return; }
-  if (k in Battle.RULES.price && Battle.barred(k)) { order = Castle.tool = null; refit(); showPlan(); note(Battle.barred(k) === 'J' ? T('Рыцарям нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»'), 5000); return; }
+  if (k === 'fill') { order = null; refit(); const n = Battle.refill(); store(); showPlan(); const need = Battle.waiting(), miss = need.length ? ' ' + (need.length > 1 ? T('Рыцарям и арбалетчикам нужна казарма, коннице конюшня') : need[0] === 'J' ? T('Рыцарям и арбалетчикам нужна казарма') : T('Коннице нужна конюшня')) + '.' : ''; note(!n && need.length && !Battle.short() ? miss.trim() : (n ? T`Пришло ${n} ${word(n, 'солдат', 'солдата', 'солдат')}.${Battle.short() ? T(' На остальных не хватает золота') : need.length ? '' : T(' Отряды снова полные')}` : T('На пополнение не хватает золота')) + miss, 4000); return; }
+  if (k in Battle.RULES.price && Battle.barred(k)) { order = Castle.tool = null; refit(); showPlan(); note(Battle.barred(k) === 'J' ? T('Рыцарям и арбалетчикам нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»'), 5000); return; }
   if (k === 'x' || k in Battle.RULES.price) { Castle.tool = null; order = order === k ? null : k; refit(); showPlan(); if (order) note(k === 'x' && army ? T('Нажмите на отряд: он уйдёт, золото вернётся. До боя его можно вернуть вместе с опытом, нажав на то же место') : TELL[k] + (k in Battle.RULES.price ? dear(k) : ''), 6000); else hideNote(); return; }
   order = null; refit();
   Castle.tool = Castle.tool === k ? null : k;
@@ -1434,7 +1434,7 @@ const simple = () => {
   const price = q.big.length * Castle.KINDS.b.price + [...q.cells].reduce((s, k) => s + (k === 'K' ? 0 : Castle.KINDS[k] ? Castle.KINDS[k].price : 0), 0) + q.squads.reduce((s, [k]) => s + Battle.RULES.price[k], 0);
   return { price, save: gold => ({ v: 1, gold: gold - price, cells: q.cells, turns: turns.join(''), pots: [...q.cells].map((_, c) => q.big.includes(c) ? 2 : 0).join('') }), squads: q.squads.map(([k, c]) => [Battle.KINDS.indexOf(k), Castle.old12(c)]) };
 };
-function askStart(lose) { hideNote(); $('lose').hidden = $('no').hidden = !lose; $('offer').textContent = T`Стены, ров, ${Castle.SIMPLE.big.length} арбалета, ${Castle.SIMPLE.squads.length} отрядов и ещё ${1000 - simple().price} золота`; $('sure').hidden = false; }
+function askStart(lose) { hideNote(); $('lose').hidden = $('no').hidden = !lose; $('offer').textContent = T`Стены, ров, большой арбалет, ${Castle.SIMPLE.squads.length} ${word(Castle.SIMPLE.squads.length, 'отряд', 'отряда', 'отрядов')} и ещё ${Castle.START - simple().price} золота`; $('sure').hidden = false; }
 function startOver(withCastle) {
   $('sure').hidden = true; record(map, wave - 1); wave = 1; Battle.mind = null; backToCastle(); Battle.crown = null; Castle.reset(); Castle.tool = order = null; Battle.load([]); Battle.peace();
   if (withCastle) { const q = simple(); Castle.load(q.save(Castle.gold)); Battle.load(q.squads); Battle.peace(); }
@@ -1595,7 +1595,7 @@ let common = null, opened = false;
 function welcome() {
   const first = !opened; opened = true; if (first) panel(); else { refit(); showPlan(); }
   away = false; guard(true); $('load').classList.add('off'); $('stat').hidden = false; orient(); if (first) requestAnimationFrame(frame); else { rates.length = 0; secs = 0; }
-  if (tips) hideNote(); else if (fresh) note(T('Пустая земля и 1000 золота. Начните с башни с флагом'), 6000);
+  if (tips) hideNote(); else if (fresh) note(T('Пустая земля и 800 золота. Начните с башни с флагом'), 6000);
 }
 function failed(e) {
   console.error(e); $('load').classList.remove('off', 'pick');

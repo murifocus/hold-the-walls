@@ -5,11 +5,11 @@ const Battle = (() => {
   // десять волн. men: отряды по 10 (s мечники, p копейщики, a лучники, h конница), машины перечислены по одной
   // armor: во сколько раз крепче люди врага. Так поздние волны сильнее без лишних солдат на экране
   const WAVES = [
-    { men: 'spsa', engines: [], from: 'W' },
-    { men: 'spsapa', engines: [], from: 'S' },
-    { men: 'spsapsap', engines: ['ram'], from: 'E' },
-    { men: 'spsapsaps', engines: ['ram', 'catapult'], from: 'W' },
-    { men: 'spsapsapsa', engines: ['ram', 'ballista'], from: 'S' },
+    { men: 'spsaps', engines: [], from: 'W' },
+    { men: 'spsapas', engines: [], from: 'S' },
+    { men: 'spsapsaps', engines: ['ram'], from: 'E' },
+    { men: 'spsapsapsp', engines: ['ram', 'catapult'], from: 'W' },
+    { men: 'spsapsapspa', engines: ['ram', 'ballista'], from: 'S' },
     { men: 'spsapsapsah', engines: ['ram', 'catapult', 'ballista', 'sow'], from: 'WE' },
     { men: 'spsapsapsxsx', engines: ['ram', 'catapult', 'trebuchet'], from: 'SW' },
     { men: 'kpsakpsxspshk', engines: ['ram', 'catapult', 'ballista', 'trebuchet', 'sow'], from: 'ES' },
@@ -34,9 +34,9 @@ const Battle = (() => {
     return later[n] = { men: men.join(''), engines, armor: last.armor + E.tough * more + STERN.men * more * more, from: E.from[(more - 1) % E.from.length] };
   }
   // награда растёт с волной. Добыча с поля: золото за каждую разбитую или брошенную машину врага, доспехи убитых рыцарей и тяжёлых всадников
-  const PRIZE = 35, LOOT = { ram: 15, sow: 15, belfry: 35, catapult: 25, ballista: 20, trebuchet: 40, knight: 1, heavy: 2 }; let spoils = null, sold = 0;      // sold: выручка за излишки камня и дерева
-  // за саму победу платят немного: первые три волны больше, потом награда убывает до LEAST. Остальное держится на хозяйстве
-  const LEAST = 220, reward = n => n < 4 ? C.REWARD + Math.max(0, n - 1) * PRIZE : Math.max(LEAST, 270 - 15 * (n - 3));
+  const PRIZE = 15, LOOT = { ram: 15, sow: 15, belfry: 35, catapult: 25, ballista: 20, trebuchet: 40, knight: 1, heavy: 2 }; let spoils = null, sold = 0;      // sold: выручка за излишки камня и дерева
+  // за саму победу платят немного, к четвёртой волне награда доходит до MOST и больше не растёт. Остальное держится на хозяйстве
+  const MOST = 210, reward = n => Math.min(MOST, C.REWARD + Math.max(0, n - 1) * PRIZE);
   // войско после победы: сколько отрядов, сколько прокормило хозяйство, доплата за лишних, выручка за лишнюю еду и сколько ещё полей нужно
   function feed(squads_) { const F = C.FARM, can = C.larder(), lack = Math.max(0, squads_ - can); return { squads: squads_, can, lack, pay: lack * F.meal, sold: Math.min(F.feast, Math.max(0, Math.min(can - F.store, can - squads_)) * F.spare), fields: Math.ceil(lack / (C.count('Ж') ? F.milled : F.ration)) }; }
   function plunder() {
@@ -326,7 +326,7 @@ const Battle = (() => {
   // колодец. far: на сколько метров хватает, near: как близко солдаты к огню, hands: сколько тушат, douse: сколько секунд огня снимает за секунду каждый
   // blaze: сколько секунд горит подожжённый дом, burn: сколько прочности в секунду, stone: удар камня требушета; within: как близко постройка, чтобы прорвавшийся отряд свернул её жечь
   const COURT = { arm: 1.06, ore: .06, water: .06, heal: .35, horse: .2, drill: 2, far: 28, near: 10, hands: 5, douse: .9, blaze: 14, burn: 4.5, stone: 45, within: 30, aim: 2 };
-  const NEED = kind => kind === 'knight' ? 'J' : rides(kind) ? 'O' : null, house = k => { const c = C.cells.indexOf(k); return c >= 0 && !C.ruin(c) ? c : -1; }, barred_ = kind => { const k = NEED(kind); return k && house(k) < 0 ? k : null; }, coach = kind => rides(kind) ? 'O' : 'J';
+  const NEED = kind => kind === 'knight' || kind === 'xbow' ? 'J' : rides(kind) ? 'O' : null, house = k => { const c = C.cells.indexOf(k); return c >= 0 && !C.ruin(c) ? c : -1; }, barred_ = kind => { const k = NEED(kind); return k && house(k) < 0 ? k : null; }, coach = kind => rides(kind) ? 'O' : 'J';
   let forged = 1;                         // во сколько раз кузница усилила войско в этом бою
   const RAID = { work: 60, reach: 5.5, squads: 1, many: 9, stops: 2 };
   // пехота против пехоты. На открытой земле копейщики в строю бьют сильнее (row) и спереди почти неуязвимы (front), сбоку и сзади открыты (flank), врассыпную слабы (loose);
@@ -1607,7 +1607,7 @@ const Battle = (() => {
   }
   function hire(kind, c) {
     if (keep < 0) return T('Сначала поставьте башню с флагом: солдаты выходят из неё');
-    const no = barred_(kind); if (no) return no === 'J' ? T('Рыцарям нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»');
+    const no = barred_(kind); if (no) return no === 'J' ? T('Рыцарям и арбалетчикам нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»');
     if (C.gold < fee(kind)) return T`Не хватает ${fee(kind) - C.gold} золота`;
     const p = placeFor(c, reachOf(kind), taken(), kind); if (p.why) return p.why;
     C.pay(fee(kind)); const q = makeSquad(0, kind, p.spots); q.cell = c; if (house(coach(kind)) >= 0) { school(q, COURT.drill); q.fresh = coach(kind); }      // обучены в казарме или в конюшне
@@ -1702,7 +1702,7 @@ const Battle = (() => {
   function revive(o) {
     if (C.gold < o.paid) return T`Не хватает ${o.paid - C.gold} золота, чтобы вернуть отряд`;
     const f = settleNear(o.cell, taken(), o.kind); if (!f) return T('Отряду негде встать');
-    C.pay(o.paid); freed.splice(freed.indexOf(o), 1); const no = barred_(o.kind) && o.fresh; if (no) { freed.push(o); C.pay(-o.paid); return no === 'J' ? T('Рыцарям нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»'); } Object.assign(seat(o.kind, f, o.n, o.xp), { fed: o.fed, fresh: o.fresh }); return null;
+    C.pay(o.paid); freed.splice(freed.indexOf(o), 1); const no = barred_(o.kind) && o.fresh; if (no) { freed.push(o); C.pay(-o.paid); return no === 'J' ? T('Рыцарям и арбалетчикам нужна казарма, целая. Она на вкладке «Двор»') : T('Коннице нужна конюшня, целая. Она на вкладке «Двор»'); } Object.assign(seat(o.kind, f, o.n, o.xp), { fed: o.fed, fresh: o.fresh }); return null;
   }
   function seat(kind, f, n, xp) { const q = makeSquad(0, kind, f.p.spots.slice(0, n)); q.spots = f.p.spots; q.cell = f.c; school(q, xp); for (const m of q.men) m.face = outward(m); return q; }
   const saveGone = () => freed.map(o => [KINDS.indexOf(o.kind), o.cell, o.n, o.xp, o.paid, o.fed || 0, ' JO'.indexOf(o.fresh || ' ')]);
